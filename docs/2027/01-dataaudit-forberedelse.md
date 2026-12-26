@@ -40,6 +40,7 @@ Siste måling for hver kamp er tatt ca. 5 minutter **etter** avspark, og den for
 | D-04 | Molde: felt RB gikk fra 0 til 216 ledige 23.11. | Trolig frigitte plasser |
 | D-05 | KFUM: felt TB gikk fra 287 til 0 på én time 30.11. | Kan være sperring eller gruppesalg. Skal ikke telles som vanlig salg |
 | D-06 | Sum av økninger: Molde 1 213, KFUM 505, Sesongkort Lerkendal 331 | Nettofall er ikke det samme som salg |
+| D-07 | Molde: felt D viste 2 ledige i én måling 16.11. kl. 11:31, selv om feltet aldri er til salg | Merkes som avvik. Regnes ikke som salgsstart |
 
 ## 4. Kan kampene sammenlignes?
 
@@ -53,8 +54,8 @@ Siste måling for hver kamp er tatt ca. 5 minutter **etter** avspark, og den for
 
 - **Start og KFUM** har nøyaktig samme åpne felt og er best egnet for direkte sammenligning.
 - **Molde** kan trolig brukes, men 14 felt viste aldri ledighet. Dataene alene viser ikke om de var stengt eller allerede fulle.
-- **HamKam** hadde et mye mindre salgsområde. Den kan bare sammenlignes på de felles feltene.
-- Feltene A, B, C, E, F, G og PRESSE (571 seter) har aldri vist ledighet i noe arrangement.
+- **HamKam** hadde mange plasser reservert for gratisbilletter (avklart med Tom). Utilgjengelige seter betyr her verken solgt eller stengt. Kampen holdes utenfor rekorder, kjøpsråd og «normal» kurve, og vises med egen forklaring.
+- **A–G og PRESSE** (623 seter) er aldri til salg (avklart med Tom). De skal vises som «Ikke i salg», ikke «0 ledige». Kartlagt kapasitet i mulig salg blir da **18 392**, ikke 19 015.
 - **Koteng** har bare to kamper. Det holder til en navngitt sammenligning, ikke til en «normal».
 - **Sesongkort** har ingen målinger fra 2026. Sammenligning med tidligere år er ikke mulig.
 
@@ -70,7 +71,14 @@ Ledige sitteplasser på samme tid før avspark, nærmeste faktiske måling:
 | 6 timer | 6 681 | 8 996 | 0 | 8 558 | 150 | 259 |
 | 1 time | 6 209 | 8 528 | 0 | 8 253 | 120 | 213 |
 
-HamKam-tallene gjelder et mindre salgsområde og skal ikke leses som lavere ledighet.
+HamKam-tallene gjelder et mindre salgsområde og skal ikke leses som lavere ledighet. På de 24 feltene som var åpne i alle kampene, er bildet motsatt:
+
+| Før avspark, 24 felles felt | HamKam | Start | Molde | KFUM |
+|---|---:|---:|---:|---:|
+| 1 døgn | 7 192 | 4 797 | 0 | 4 603 |
+| 1 time | 6 209 | 4 190 | 0 | 4 195 |
+
+Også her kan gratisbilletter påvirke HamKam. Tabellen viser hvorfor råtallene ikke kan sammenlignes, ikke hvor godt kampen solgte.
 
 ## 5. Hva dataene kan bære (foreløpig)
 
@@ -82,7 +90,7 @@ HamKam-tallene gjelder et mindre salgsområde og skal ikke leses som lavere ledi
 | Sesongkorttrend siden første måling | Kan bygges nå | −332 på Lerkendal, −26 på Koteng |
 | Felt og tribune over tid | Begrenset | Krever skille mellom 0, stengt og ukjent |
 | Sesongrekorder | Begrenset | Bare innen samme salgsomfang |
-| «Normal» salgskurve | Begrenset | 3 kamper på Lerkendal, om Molde godtas |
+| «Normal» salgskurve | Begrenset | 3 kamper på Lerkendal (Start, Molde, KFUM), uten HamKam |
 | Mønster per motstander, ukedag | Må vente | For få kamper |
 | Prognose ved avspark | Må vente | For få kamper til å teste mot. Kan prøves internt |
 | Sesongkort mot fjoråret | Må vente | Ingen data fra 2026 |
@@ -90,22 +98,27 @@ HamKam-tallene gjelder et mindre salgsområde og skal ikke leses som lavere ledi
 ## 6. Forslag til datakontrakt
 
 1. **Type:** eget felt `event_type` med `match`, `season_pass` eller `unknown`. Tittelen brukes bare til engangsklassifisering av de 8 som finnes.
-2. **Felttilstand:** `ledig`, `null_observert`, `ikke_i_salg` eller `ukjent`. Et felt som aldri har vist ledighet, er `ukjent` til noen bekrefter det.
+2. **Felttilstand:** `ledig`, `null_observert`, `ikke_i_salg` eller `ukjent`. A–G og PRESSE er `ikke_i_salg` som fast regel. Andre felt som aldri har vist ledighet, er `ukjent` til noen bekrefter det.
 3. **Sammenligningsnøkkel:** arena, type, profilversjon og hvilke felt som er i salg. Ulik nøkkel gir ingen differanse, rekord eller prognose. Felles felt kan sammenlignes hvis det står tydelig.
 4. **Gamle målinger:** profilversjon er ikke lagret. De merkes `profil ukjent` og beholdes uendret.
-5. **Hull:** ingen strek over opphold lengre enn en avtalt grense. Forslag: 3 timer.
-6. **MatchScore:** eksisterende kolonner beholdes. Nye felt legges til, ingen fjernes eller får ny betydning.
+5. **Intervall:** forventet måleintervall lagres per arrangement (60 minutter i sesong, 720 utenfor). «Utdatert» og hull vurderes mot dette, ikke mot en fast grense. Forslag: utdatert etter 1,5 intervall, og ingen strek over opphold lengre enn 3 intervaller.
+6. **Reserverte plasser:** eget kvalitetsmerke per arrangement når mange plasser holdes av, som mot HamKam.
+7. **MatchScore:** eksisterende kolonner beholdes. Nye felt legges til, ingen fjernes eller får ny betydning.
 
 ## 7. Gjenstår i fase 1
 
 1. Gå gjennom hvert store hopp og foreslå kvalitetsflagg.
-2. Avklare HamKam, og hvilke felt som var i salg per kamp.
+2. Avklare feltene som var `ukjent` per kamp, særlig de 7 for Molde (N, O, P, Q, TB, UB, XB) og RB, som bare har vist ledighet mot Molde.
 3. Tegne eksempelkurver av verifiserte data.
 4. Prøve enkle prognoser internt mot «siste måling» som grunnlinje, og rapportere feilen.
 5. Skrive datakontrakten ferdig, med SQL som forslag i egen draft-PR.
 
-## 8. Trenger svar fra Tom
+## 8. Avklart med Tom 26.12.2026
 
-1. Var bare deler av Lerkendal i salg mot HamKam, og vet vi hvilke tribuner?
-2. Er feltene A–G og PRESSE aldri i ordinært salg?
-3. Er 3 sammenlignbare kamper greit som minstekrav for en historisk referanse?
+| Spørsmål | Svar | Følge |
+|---|---|---|
+| Var bare deler av Lerkendal i salg mot HamKam? | Ja, mye var reservert for gratisbilletter | Holdes utenfor historiske referanser |
+| Er A–G og PRESSE aldri i salg? | Ja, aldri til salg | Fast tilstand `ikke_i_salg`, 623 seter |
+| Skal timeskanning være fast? | Utenfor sesong holder det med hver 12. time | Intervall per arrangement |
+
+**Åpent:** er 3 sammenlignbare kamper greit som minstekrav for en historisk referanse?
