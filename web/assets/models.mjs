@@ -504,6 +504,77 @@ function historyForecast(now, refs) {
     basis,
   };
 }
+// Known 2026 events that distort a comparison. Temporary: replaced by stored event
+// data when the data contract is in place. See docs/2027/01-dataaudit.md.
+const REFERENCE_RULES = {
+  // HamKam: many seats were held back for free tickets.
+  "6aba3ddccf4ae97aa75a048c": { usable: false },
+  // KFUM: section TB (287 seats) was closed between two scans. That was not sales.
+  "6a9a7ec21559958721719e28": {
+    closedAt: Date.parse("2026-11-30T10:30:00Z"),
+    closedSeats: 287,
+  },
+};
+// The scans of an earlier match that may be used to estimate a new one.
+function referenceScans(match, scans) {
+  const rule = REFERENCE_RULES[match?.event_key];
+  if (!rule) return scans;
+  if (rule.usable === false) return [];
+  return scans.map((s) =>
+    Date.parse(s.observed_at) < rule.closedAt
+      ? { ...s, available_seated: s.available_seated - rule.closedSeats }
+      : s,
+  );
+}
+// A match is similar when it had 60–167 % of the current seats at the same point.
+const SIMILAR_SHARE = 0.6;
+// Start and KFUM missed each other by up to 7 % of the seats left at the time.
+// Only two matches support this, so the forecast is shown as a trial.
+const TRIAL_MARGIN = 0.07;
+const TRIAL_MAX_AGE_HOURS = 12;
+function trialForecast(records, kickoffUtc, refs, now = Date.now()) {
+  const none = (reason) => ({ status: "unavailable", reason });
+  const kickoff = Date.parse(kickoffUtc || "");
+  if (!Number.isFinite(kickoff)) return none("Kampstart er ikke bekreftet");
+  if (kickoff <= now) return none("Kampen har startet");
+  const last = records.reduce(
+    (a, b) =>
+      !a || Date.parse(b.observed_at) > Date.parse(a.observed_at) ? b : a,
+    null,
+  );
+  if (!last) return none("Venter på første telling");
+  const measured = Date.parse(last.observed_at),
+    age = (now - measured) / HOUR,
+    seats = last.available_seated;
+  if (!(age <= TRIAL_MAX_AGE_HOURS)) return none("Venter på en ny telling");
+  if (!(seats > 0)) return none("Ingen ledige sitteplasser ved siste telling");
+  const h = (kickoff - measured) / HOUR;
+  const similar = refs.filter((r) => {
+    const share = valueAt(r.points, h) / seats;
+    return share >= SIMILAR_SHARE && share <= 1 / SIMILAR_SHARE;
+  });
+  const history = historyForecast({ h, v: seats }, similar);
+  if (!history) return none("Ingen tidligere kamp ligner nok ennå");
+  const step = seats >= 1000 ? 100 : 10,
+    margin = seats * TRIAL_MARGIN;
+  const low = Math.max(
+      0,
+      Math.floor((history.low - margin) / step) * step,
+    ),
+    high = Math.min(seats, Math.ceil((history.high + margin) / step) * step);
+  return {
+    status: "projected",
+    low,
+    high,
+    center: Math.min(
+      high,
+      Math.max(low, Math.round(history.center / step) * step),
+    ),
+    basis: history.basis,
+    stale: age * 60 > 95,
+    measuredAt: last.observed_at,
+  };
+}
 // Rank fields by how early they ran out in earlier matches. A field already at 0
 // when tracking began is left out: we cannot tell when it went.
 function rankFastSections(refs) {
@@ -748,6 +819,8 @@ export {
   curve,
   valueAt,
   historyForecast,
+  referenceScans,
+  trialForecast,
   rankFastSections,
   dayDrops,
   pressureIndex,
