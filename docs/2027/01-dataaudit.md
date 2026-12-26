@@ -11,7 +11,7 @@ Målingene er til å stole på, og historikken kan brukes. Problemet er hvordan 
 1. **HamKam holdes utenfor** referanser og rekorder. Mange plasser var holdt av til gratisbilletter.
 2. **Sesongkort holdes utenfor kampstatistikken.** De trekker ned det siden kaller et vanlig salgsdøgn, så «Trøkk» blir for høyt når kampene starter i mars.
 3. **Felt som åpnes eller stenges, telles ikke som salg.** Mot KFUM forsvant 287 plasser på én time.
-4. **Prognosen bør skjules eller vises uten intervall.** Den bommet på fasit i 15 av 16 tester for Start og KFUM.
+4. **Prognoseintervallet på siden er for smalt.** Det bommet på fasit i 15 av 16 tester for Start og KFUM. Tom har valgt å prøve prognosen videre, så den får nytt spenn og merkes som prøve.
 
 ## 2. Arrangementer
 
@@ -60,7 +60,7 @@ Full dekning med timeskanning og tettere sluttfase er ca. 28 målinger siste dø
 **Tre hendelser som endrer tolkningen**
 
 - **KFUM 30.11. kl. 11–12:** Felt TB gikk fra 287 av 287 ledige til 0 og kom aldri tilbake. Hele feltet var ledig rett før. Det er nesten sikkert en sperring, ikke salg.
-- **Molde 23.11. kl. 12–13:** Felt RB viste 216 ledige for første gang. Ledigheten steg fra 5 til 320 på tre timer.
+- **Molde 23.11. kl. 12–13:** Felt RB viste 216 ledige for første gang. Ifølge Tom kan RB være bortefelt i populære kamper, så dette kan være ubrukte borteplasser. Ledigheten steg fra 5 til 320 på tre timer.
 - **Molde 04.11. kl. 10:27:** 187 flere ledige, mest i OA og QA.
 
 ## 4. Sammenligning av kamper
@@ -86,7 +86,7 @@ Når TB holdes utenfor begge, er kampene så godt som like en time før avspark.
 | Største døgnfall | 1 170 mot HamKam | 1 042 mot Molde, tett fulgt av Start med 1 035 |
 | «Et vanlig salgsdøgn» på Lerkendal | 77 færre ledige | 132 (Start, Molde og KFUM) |
 | «Trøkk» på et helt vanlig salgsdøgn | 171, «Høyt trøkk» | 100, «Normalt» |
-| Kapasitet i mulig salg | 19 015 | 18 392 |
+| Kapasitet i mulig salg | 19 015 | 17 862, eller 18 392 når RB er åpnet |
 | Felt A–G og PRESSE | 0 ledige | Ikke i salg |
 | «Ledige ved avspark» | Målt 5 minutter etter | «Ledige ved siste måling» |
 
@@ -121,7 +121,9 @@ Modellen på siden ble kjørt på nytt slik den ville sett ut 14 døgn til 3 tim
 - **Modellen som bruker tidligere kamper**, bommer motsatt vei: under fasit i 13 av 13 tester. Den bygger på én til tre kamper og regner med HamKam.
 - **Molde teller lite:** kampen var tom, så feilen blir nær null uansett modell.
 
-**Vurdering:** tre kamper er nok til å vise at intervallet er feil, men ikke til å lage et riktig. Vis målt trend og «slik gikk det mot Start og KFUM» i stedet. Test på nytt når det finnes minst 6 vanlige hjemmekamper.
+**Vurdering:** tre kamper er nok til å vise at intervallet er feil, men ikke til å lage et riktig.
+
+**Besluttet av Tom 26.12.:** prognosen prøves allerede nå. Den vises som «Prøveprognose» med et bredere spenn fra lignende kamper, i egen draft-PR. Treffsikkerheten vurderes på nytt når det finnes minst 6 vanlige hjemmekamper.
 
 ## 8. Hva kan bygges
 
@@ -136,7 +138,8 @@ Modellen på siden ble kjørt på nytt slik den ville sett ut 14 døgn til 3 tim
 | Felt som gikk først | **Begrenset** | Bare felt som faktisk var i salg |
 | Historisk referanse for Lerkendal | **Begrenset** | 3 kamper. Vis antallet, og nevn at Molde var utsolgt |
 | Koteng-referanse | **Må vente** | 2 kamper, kravet er 3 |
-| Prognose med intervall | **Må vente** | Minst 6 kamper og ny test |
+| Prøveprognose med bredt spenn | **Begrenset** | Bare når en lignende kamp finnes, og tydelig merket |
+| Prognose uten forbehold | **Må vente** | Minst 6 kamper og ny test |
 | Mønster per motstander, ukedag eller tid | **Må vente** | For få kamper |
 | Sesongkort mot fjoråret | **Må vente** | Tidligst høsten 2027 |
 
@@ -144,7 +147,7 @@ Modellen på siden ble kjørt på nytt slik den ville sett ut 14 døgn til 3 tim
 
 1. **Type** lagres som `match`, `season_pass` eller `unknown`. Tittelen brukes ikke lenger til å gjette.
 2. **Salgsomfang** lagres som `ordinary`, `partly_reserved` eller `unknown`. Bare `ordinary` kan være referanse.
-3. **Felt utenfor salg** er en egen tilstand. Den er aldri «0 ledige» og regnes ikke med i kapasiteten.
+3. **Felt utenfor salg** er en egen tilstand. Den er aldri «0 ledige» og regnes ikke med i kapasiteten. RB er `conditional`: det kan være bortefelt i populære kamper, og regnes bare med når det har vist ledighet i den aktuelle kampen.
 4. **Sammenligning** skjer på felt som var i salg i alle valgte kamper, og siden viser hvor mange felt det gjelder.
 5. **Forventet intervall** lagres per arrangement. En måling er utdatert etter 1,5 intervall. Kurven brytes etter 3 intervaller.
 6. **Flagg** merker åpning, stenging og feil. Tallene endres aldri. Endring gjennom et flagg inngår ikke i døgnfall, tempo eller rekord.
@@ -156,9 +159,8 @@ SQL-forslaget ligger i en egen draft-PR og er **ikke anvendt**. Det er testet p�
 ## 10. Fortsatt åpent
 
 1. Feltene N, O, P og Q var i salg mot Start og KFUM, men viste aldri ledighet mot Molde. De kan ha vært fulle før målingene startet. Det samme gjelder TB, UB og XB.
-2. RB har bare vist ledighet mot Molde. Er det vanligvis bortefelt eller holdt av?
-3. Hvorfor TB ble stengt mot KFUM.
-4. Kategorien på Koteng er fortsatt «ukjent» i alle målinger.
+2. Hvorfor TB ble stengt mot KFUM.
+3. Kategorien på Koteng er fortsatt «ukjent» i alle målinger.
 
 Ingen av disse stopper fase 2. Feltene behandles som `ukjent` til de er avklart.
 
