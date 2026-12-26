@@ -8,13 +8,19 @@ const fmt = (value) =>
     ? new Intl.NumberFormat("nb-NO").format(value)
     : "—";
 const date = (value) =>
-  new Date(value).toLocaleString("nb-NO", {
+  new Date(value).toLocaleDateString("nb-NO", {
     timeZone: "Europe/Oslo",
-    day: "2-digit",
+    day: "numeric",
     month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  }) +
+  " kl. " +
+  new Date(value)
+    .toLocaleTimeString("nb-NO", {
+      timeZone: "Europe/Oslo",
+      hour: "2-digit",
+      minute: "2-digit",
+    })
+    .replace(":", ".");
 const comparable = (a, b) =>
   !!(
     a &&
@@ -45,9 +51,9 @@ const ageLabel = (time, interval = 60) => {
             " siden"
           : minutes < 1440
             ? "for " + Math.floor(minutes / 60) + " timer siden"
-            : "den " + date(time);
+            : date(time);
   return overdue(time, interval)
-    ? "Ny telling avventes · målt " + elapsed
+    ? "Venter på ny måling. Sist målt " + elapsed
     : "Sist målt " + elapsed;
 };
 
@@ -680,9 +686,9 @@ function pressureIndex(scans, baselineDrops) {
   const value = Math.max(0, Math.round((100 * last.sold) / base));
   const label =
     value >= 180
-      ? "Rekordtrøkk"
+      ? "Rekordhøyt"
       : value >= 125
-        ? "Høyt trøkk"
+        ? "Høyt"
         : value >= 75
           ? "Normalt"
           : value >= 30

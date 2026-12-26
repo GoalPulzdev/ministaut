@@ -16,12 +16,16 @@ export const expectedInterval = (match) =>
 
 const REFERENCE_RULES = {
   // HamKam: many seats were held back for free tickets.
-  "6aba3ddccf4ae97aa75a048c": { usable: false },
+  "6aba3ddccf4ae97aa75a048c": {
+    usable: false,
+    note: "Mot HamKam var mange plasser holdt av til gratisbilletter, så tallene kan ikke sammenlignes rett fram.",
+  },
   // KFUM: section TB (287 seats) was closed between two scans. That was not sales.
   "6a9a7ec21559958721719e28": {
     closedAt: Date.parse("2026-11-30T10:30:00Z"),
     closedSeats: 287,
     closedSection: "TB",
+    note: "Mot KFUM ble felt TB stengt 13 dager før avspark. De 287 plassene som falt bort da, regner vi ikke som salg.",
   },
 };
 /** The scans of an event that may be compared with ordinary matches. */
@@ -39,6 +43,10 @@ export function referenceScans(match, scans) {
 /** False for a section that was closed during the event: its history is not demand. */
 export const comparableSection = (match, code) =>
   REFERENCE_RULES[match?.event_key]?.closedSection !== code;
+
+/** What the reader must know before comparing this match with others. */
+export const matchNote = (match) =>
+  REFERENCE_RULES[match?.event_key]?.note || "";
 
 const NEVER_ON_SALE = new Set(["A", "B", "C", "D", "E", "F", "G", "PRESSE"]);
 // RB can be the away section in popular matches: on sale only when it shows free seats.

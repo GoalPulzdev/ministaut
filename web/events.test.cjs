@@ -27,7 +27,7 @@ assert.equal(stale(pass, 13), false, "12 timer mellom målinger er normalt");
 assert.equal(stale(pass, 19), true);
 assert.equal(stale({ ...match, expected_interval_minutes: 120 }, 2.9), false);
 assert.match(m.ageLabel(hoursAgo(13), 720), /^Sist målt/);
-assert.match(m.ageLabel(hoursAgo(13)), /^Ny telling avventes/);
+assert.match(m.ageLabel(hoursAgo(13)), /^Venter på ny måling/);
 
 // Felt: A–G og PRESSE er aldri til salg. RB er med bare når det viser ledighet.
 const row = (section_code, free, capacity) => ({ section_code, free, capacity });
@@ -102,6 +102,11 @@ assert.deepEqual(m.runs([t(0), t(1), t(2), t(50), t(51)], 60), [
 ]);
 assert.deepEqual(m.runs([t(0), t(12), t(24)], 720), [[0, 3]]);
 assert.deepEqual(m.runs([], 60), []);
+// Forklaringen til leseren hører til samme regel som regnestykket.
+assert.match(e.matchNote({ event_key: "6aba3ddccf4ae97aa75a048c" }), /gratisbilletter/);
+assert.match(e.matchNote({ event_key: "6a9a7ec21559958721719e28" }), /287/);
+assert.equal(e.matchNote({ event_key: "x" }), "");
+
 // Svikter én arena, vises den andre som normalt, og sist kjente kamper beholdes.
 const ok = (value) => ({ status: "fulfilled", value }),
   down = { status: "rejected", reason: new Error("nede") };
