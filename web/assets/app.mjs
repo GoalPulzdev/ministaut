@@ -8,7 +8,6 @@ import {
   categoryFor,
   venueFor,
   isPlayed,
-  isSeasonPass,
   teamFromURL,
   median,
   paceToZero12h,
@@ -25,16 +24,26 @@ import {
   hoursText,
   curve,
   valueAt,
-  referenceScans,
   trialForecast,
   rankFastSections,
   dayDrops,
+  seasonRecords,
+  runs,
   pressureIndex,
   fullVerdict,
   seatsTogether,
   standTiming,
   matchdaySummary,
 } from "./models.mjs";
+import {
+  comparableSection,
+  expectedInterval,
+  isSeasonPass,
+  onSale,
+  referenceScans,
+  seatsOnSale,
+} from "./events.mjs";
+import { limited, loadAllScans } from "./paging.mjs";
 import {
   sectionTiles,
   pitchBox,
@@ -84,11 +93,16 @@ let current = null,
   sectionSelection = null;
 function updateAgeIndicator() {
   const badge = $("age");
-  const played = isPlayed(matches.find((m) => m.id === current));
+  const match = matches.find((m) => m.id === current),
+    played = isPlayed(match),
+    interval = expectedInterval(match);
   badge.textContent = played
     ? "Kampen er spilt · arkiv"
-    : ageLabel(lastObservedAt);
-  badge.setAttribute("data-stale", String(!played && overdue(lastObservedAt)));
+    : ageLabel(lastObservedAt, interval);
+  badge.setAttribute(
+    "data-stale",
+    String(!played && overdue(lastObservedAt, interval)),
+  );
 }
 
 // Coalesce overlapping reads without caching or retrying live inventory.
@@ -200,20 +214,31 @@ function graph(points) {
   const x = (t) => L + ((t - start) / (end - start)) * (W - L - R);
   const y = (v) => T + ((hi - v) / (hi - lo)) * (H - T - B);
   const px = times.map((t, i) => ({ x: x(t), y: y(values[i]) }));
-  const path = px
-    .map((p, i) => (i ? "L" : "M") + p.x.toFixed(2) + " " + p.y.toFixed(2))
+  // The line stops where scans are missing; a hole is never drawn as a trend.
+  const parts = runs(
+    times,
+    expectedInterval(matches.find((m) => m.id === current)),
+  ).map(([from, to]) => px.slice(from, to));
+  const trace = (part) =>
+    part
+      .map((p, i) => (i ? "L" : "M") + p.x.toFixed(2) + " " + p.y.toFixed(2))
+      .join(" ");
+  const path = parts.map(trace).join(" ");
+  const area = parts
+    .map(
+      (part) =>
+        trace(part) +
+        " L" +
+        part.at(-1).x.toFixed(2) +
+        " " +
+        (H - B) +
+        " L" +
+        part[0].x.toFixed(2) +
+        " " +
+        (H - B) +
+        " Z",
+    )
     .join(" ");
-  const area =
-    path +
-    " L" +
-    px[px.length - 1].x.toFixed(2) +
-    " " +
-    (H - B) +
-    " L" +
-    px[0].x.toFixed(2) +
-    " " +
-    (H - B) +
-    " Z";
   const grid = Array.from({ length: 4 }, (_, i) => {
     const v = lo + ((hi - lo) * i) / 3,
       py = y(v);
@@ -648,21 +673,8 @@ async function refreshCardData() {
       const card = cards.get(match.id);
       if (!card) return;
       try {
-        const table =
-          categoryFor(match) === "women"
-            ? "ministaut_koteng_scans"
-            : "ministaut_scans";
-        const statusFilter =
-          categoryFor(match) === "women"
-            ? "in.(observed,accepted)"
-            : "eq.accepted";
         const data = await load(
-          table +
-            "?select=observed_at,available_seated,locked_fields&reading_status=" +
-            statusFilter +
-            "&match_id=eq." +
-            encodeURIComponent(match.id) +
-            "&order=observed_at.desc&limit=40",
+          scanQuery(match) + "&order=observed_at.desc,id.desc&limit=40",
         );
         if (cards.get(match.id) !== card) return;
         if (!data.length) {
@@ -675,7 +687,7 @@ async function refreshCardData() {
         card.value.textContent = fmt(latest.available_seated);
         const pulse = dailyPulse(data);
         const day = pulse ? { sold: -pulse.difference } : null;
-        const stale = !card.played && overdue(latest.observed_at);
+        const stale = !card.played && overdue(latest.observed_at, expectedInterval(match));
         card.foot.textContent = card.played
           ? "ledige ved avspark"
           : (day
@@ -853,6 +865,8 @@ function svgEl(name, attrs = {}, textValue = null) {
 // Hand-audited, deterministic Lerkendal section positions in 780 x 710 viewBox.
 // Visual layer ONLY. No changes to ticket data, field capacities or scan processing.
 const KOTENG_CODES = ["VIP", "FELT-1", "FELT-2", "FELT-3", "FELT-4", "FELT-5"];
+const seatText = (row) =>
+  onSale(row) ? row.free + " ledige av " + row.capacity : "ikke i salg";
 function drawKotengMap(rows, scan) {
   const target = $("stadiumMap");
   target.replaceChildren();
@@ -975,7 +989,7 @@ function drawKotengMap(rows, scan) {
         name +
         ", " +
         (row
-          ? row.free + " ledige av " + row.capacity
+          ? seatText(row)
           : locked.has(code)
             ? "låst"
             : "ikke målt"),
@@ -987,7 +1001,7 @@ function drawKotengMap(rows, scan) {
         name +
           " · " +
           (row
-            ? row.free + " ledige av " + row.capacity
+            ? seatText(row)
             : locked.has(code)
               ? "låst"
               : "ikke målt"),
@@ -1226,7 +1240,7 @@ function drawStadiumMap(rows, scan) {
         sectorName +
         ", " +
         (row
-          ? row.free + " ledige av " + row.capacity
+          ? seatText(row)
           : locks.has(code)
             ? "låst"
             : "mangler måling"),
@@ -1238,7 +1252,7 @@ function drawStadiumMap(rows, scan) {
         sectorName +
           " · " +
           (row
-            ? row.free + " ledige av " + row.capacity
+            ? seatText(row)
             : locks.has(code)
               ? "låst"
               : "ikke målt"),
@@ -1337,6 +1351,10 @@ function activateStadiumSection(code) {
       ": ikke avlest eller bekreftet låst. Ingen ledighet kan fastslås.";
     return;
   }
+  if (!onSale(row)) {
+    detail.textContent = "Felt " + code + " er ikke i vanlig salg.";
+    return;
+  }
   const pct = Math.round((100 * row.free) / row.capacity);
   const change = sectionDeltas.get(code) || {};
   detail.textContent =
@@ -1389,7 +1407,9 @@ function renderStandSummary(rows) {
   heading.textContent = "Ledige plasser per tribune";
   target.append(heading);
   for (const group of groups) {
-    const parts = group.codes.map((code) => byCode.get(code)).filter(Boolean);
+    const parts = group.codes
+      .map((code) => byCode.get(code))
+      .filter((r) => r && onSale(r));
     if (!parts.length) continue;
     const available = parts.reduce((sum, row) => sum + row.free, 0);
     const capacity = parts.reduce((sum, row) => sum + row.capacity, 0);
@@ -1602,6 +1622,23 @@ $("viewHeat").addEventListener("click", () => chooseSectionMode("heat"));
 // Matches are lined up on hours before kickoff, so a curve from another match
 // can be read at the same point in its sales period.
 const REF_TTL = 10 * 60000;
+// Section history is by far the heaviest read, so it waits until the reader is close.
+let nearby = null;
+function comparisonNearby() {
+  if (typeof IntersectionObserver === "undefined") return Promise.resolve();
+  nearby ||= new Promise((resolve) => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        resolve();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe($("comparePanel"));
+  });
+  return nearby;
+}
 const refScanCache = new Map(),
   refSectionCache = new Map();
 function scanTables(match) {
@@ -1624,18 +1661,31 @@ function cached(cache, key, ttl, make) {
   cache.set(key, { at: Date.now(), promise });
   return promise;
 }
-function refScans(match) {
+function scanQuery(match) {
   const t = scanTables(match);
+  return (
+    t.scans +
+    "?select=id,observed_at,available_seated,locked_fields&reading_status=" +
+    t.status +
+    "&match_id=eq." +
+    encodeURIComponent(match.id)
+  );
+}
+function refScans(match) {
   // A played match no longer changes; upcoming ones are refreshed now and then.
   return cached(refScanCache, match.id, isPlayed(match) ? null : REF_TTL, () =>
-    load(
-      t.scans +
-        "?select=id,observed_at,available_seated,locked_fields&reading_status=" +
-        t.status +
-        "&match_id=eq." +
-        encodeURIComponent(match.id) +
-        "&order=observed_at.asc&limit=1000",
-    ),
+    loadAllScans(load, scanQuery(match)),
+  );
+}
+// Full history (cached) plus the newest scans, newest first.
+async function currentScans(match) {
+  const [history, latest] = await Promise.all([
+    refScans(match),
+    load(scanQuery(match) + "&order=observed_at.desc,id.desc&limit=40"),
+  ]);
+  const byId = new Map([...history, ...latest].map((s) => [s.id, s]));
+  return [...byId.values()].sort(
+    (a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at),
   );
 }
 function refSections(match, scans) {
@@ -1651,8 +1701,8 @@ function refSections(match, scans) {
     const batches = [];
     for (let i = 0; i < ids.length; i += 15) batches.push(ids.slice(i, i + 15));
     const rows = (
-      await Promise.all(
-        batches.map((b) =>
+      await limited(
+        batches.map((b) => () =>
           load(
             t.sections +
               "?select=scan_id,section_code,free,capacity&scan_id=in.(" +
@@ -1660,10 +1710,12 @@ function refSections(match, scans) {
               ")&limit=1000",
           ),
         ),
+        4,
       )
     ).flat();
     const sections = new Map();
     for (const r of rows) {
+      if (!comparableSection(match, r.section_code)) continue;
       if (!sections.has(r.section_code)) sections.set(r.section_code, []);
       sections
         .get(r.section_code)
@@ -1928,13 +1980,18 @@ async function renderComparison(match, scans, version, id) {
         .filter((r) => r.points.length > 1),
     ),
   );
-  if (!playedRefs.length) {
+  const usable = playedRefs.filter(
+    (r) => referenceScans(r.match, r.scans).length,
+  );
+  if (!usable.length) {
     $("fastSections").hidden = true;
     return;
   }
   try {
+    await comparisonNearby();
+    if (version !== selectionVersion || current !== id) return;
     const withSections = await Promise.all(
-      playedRefs.map(async (r) => ({
+      usable.map(async (r) => ({
         title: r.title,
         sections: await refSections(r.match, r.scans),
       })),
@@ -2136,7 +2193,8 @@ $("alertRelease").addEventListener("click", () => void toggleAlert("release"));
 
 // --- Supporters and media: will it sell out, pressure, seats together, when to buy, season, share ---
 // Everything here is derived from the same public scans; no extra data points.
-const MAPPED_SEATS = { lerkendal: 19015, koteng_arena: 601 };
+// Ordinary seats on sale, used until the section map has loaded.
+const SEATS_ON_SALE = { lerkendal: 17862, koteng_arena: 601 };
 let lastRecords = [];
 function updateTrial(next) {
   trial = next;
@@ -2158,7 +2216,9 @@ function renderVerdict() {
     match && last
       ? fullVerdict({
           available: last.available_seated,
-          mapped: MAPPED_SEATS[venueFor(match)],
+          mapped: stadiumByCode.size
+            ? seatsOnSale([...stadiumByCode.values()])
+            : SEATS_ON_SALE[venueFor(match)],
           forecast: trial,
           hist: null,
           pace: paceToZero12h(lastRecords, selectedKickoff),
@@ -2332,7 +2392,7 @@ async function renderSupporter(match, scans, version, id) {
     return;
   }
   if (version !== selectionVersion || current !== id) return;
-  const baseline = all.flatMap((r) => dayDrops(r.scans));
+  const baseline = seasonRecords(all).drops;
   currentPressure = renderPressure(match, scans, baseline);
   renderMatchday(match, curve(scans, match.kickoff_at));
   if (isSeasonPass(match)) $("fullVerdict").hidden = true;
@@ -2341,7 +2401,11 @@ async function renderSupporter(match, scans, version, id) {
     $("matchdayBlock").hidden &&
     $("timingBlock").hidden;
   const played = all.filter(
-    (r) => r.match.id !== match.id && !isSeasonPass(r.match) && isPlayed(r.match),
+    (r) =>
+      !isSeasonPass(match) &&
+      r.match.id !== match.id &&
+      isPlayed(r.match) &&
+      referenceScans(r.match, r.scans).length,
   );
   if (!played.length) {
     $("timingBlock").hidden = true;
@@ -2350,6 +2414,8 @@ async function renderSupporter(match, scans, version, id) {
     return;
   }
   try {
+    await comparisonNearby();
+    if (version !== selectionVersion || current !== id) return;
     const refs = await Promise.all(
       played.map(async (r) => ({
         title: r.title,
@@ -2394,21 +2460,7 @@ async function renderSeason() {
     board.hidden = true;
     return;
   }
-  const drops = all.flatMap((r) =>
-    dayDrops(r.scans).map((d) => ({ ...d, title: r.title })),
-  );
-  const bestDay = drops.reduce((a, d) => (!a || d.sold > a.sold ? d : a), null);
-  const moved = all
-    .map((r) => {
-      const s = r.scans
-        .slice()
-        .sort((a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at));
-      return {
-        title: r.title,
-        n: s[0].available_seated - s.at(-1).available_seated,
-      };
-    })
-    .reduce((a, x) => (!a || x.n > a.n ? x : a), null);
+  const { drops, bestDay, moved } = seasonRecords(all);
   const hot = all
     .filter((r) => !isPlayed(r.match))
     .map((r) => ({ title: r.title, p: pressureIndex(r.scans, drops) }))
@@ -2672,20 +2724,7 @@ async function selectMatch(id) {
   renderAlerts();
   $("stats").setAttribute("aria-busy", "true");
   try {
-    const table =
-      categoryFor(match) === "women"
-        ? "ministaut_koteng_scans"
-        : "ministaut_scans";
-    const statusFilter =
-      categoryFor(match) === "women" ? "in.(observed,accepted)" : "eq.accepted";
-    const data = await load(
-      table +
-        "?select=id,observed_at,available_seated,locked_fields&reading_status=" +
-        statusFilter +
-        "&match_id=eq." +
-        encodeURIComponent(id) +
-        "&order=observed_at.desc&limit=500",
-    );
+    const data = await currentScans(match);
     if (version !== selectionVersion || id !== current) return;
     render(data);
     renderSectionRecords(data);
