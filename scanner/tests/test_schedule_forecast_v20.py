@@ -17,16 +17,16 @@ def history(start='2026-11-24T09:00:00+00:00',count=5,locked=()):
     return out
 
 class CadenceTests(unittest.TestCase):
-    def test_three_hour_timing(self):
+    def test_hourly_timing(self):
         with tempfile.TemporaryDirectory() as d:
             s=ScanSchedule(Path(d)/'settings.json')
             self.assertTrue(s.enabled)
             s.scan_finished(now=100)
-            self.assertFalse(s.due(10899))
-            self.assertTrue(s.due(10900))
-            s.scan_finished(now=10910)
-            self.assertFalse(s.due(10911))
-            self.assertTrue(s.due(21710))
+            self.assertFalse(s.due(3699))
+            self.assertTrue(s.due(3700))
+            s.scan_finished(now=3710)
+            self.assertFalse(s.due(3711))
+            self.assertTrue(s.due(7310))
     def test_toggle_saves_persistence(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'settings.json'
@@ -36,7 +36,7 @@ class CadenceTests(unittest.TestCase):
             self.assertFalse(ScanSchedule(p).enabled)
             s.enable(True,now=40)
             self.assertTrue(ScanSchedule(p).enabled)
-            self.assertEqual(s.seconds_remaining(now=40),3*3600)
+            self.assertEqual(s.seconds_remaining(now=40),3600)
     def test_failed_scan_postpones_once(self):
         with tempfile.TemporaryDirectory() as d:
             s=ScanSchedule(Path(d)/'settings.json');s.scan_finished(now=0)
