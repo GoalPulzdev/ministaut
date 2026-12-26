@@ -1,28 +1,41 @@
-# Datakontrakt v1: SQL-forslag
+# SQL-forslag for 2027
 
-**Ikke anvendt.** Skal bare kjøres etter eksplisitt godkjenning fra Tom, og ikke før fase 2.
+**Ikke anvendt.** Skal bare kjøres etter eksplisitt godkjenning fra Tom.
 
 | Fil | Innhold |
 |---|---|
 | `0001_datakontrakt.sql` | Nye kolonner for type, intervall, salgsomfang og feltstatus, en tabell for kvalitetsflagg, og metadata for de åtte arrangementene |
-| `0001_datakontrakt_rollback.sql` | Fjerner bare det forslaget la til |
+| `0002_lagre_maaling.sql` | Lagrer kamp, måling og felt i ett steg. Feiler noe, lagres ingenting |
+| `0003_varselko.sql` | Kø for varsler. Et varsel er først ferdig når leverandøren har tatt imot |
+
+Hver fil har en egen `_rollback.sql`. Forslagene er uavhengige av hverandre.
 
 ## Testet 26.12.2026
 
-Lokal PostgreSQL 16 med gjenskapt skjema og alle 3 978 målinger. Produksjon kjører 17.6, så testen må gjentas på en kopi der før bruk.
-
 | Kontroll | Resultat |
 |---|---|
-| Målinger og arrangementer før og etter | Identisk sjekksum |
-| Vanlig nettleser | Leser flagg og feltstatus, kan ikke skrive eller lese notater |
-| Flagg på skjult arrangement | Vises ikke |
-| Innsending uten de nye feltene | Virker, får `unknown` |
-| MatchScore-rollens lesing | Virker som før |
-| Kjørt to ganger | Stopper uten endring |
-| Tilbakeføring | Skjema og data identisk med utgangspunktet |
+| Alle tre forslag på lokal PostgreSQL 16 med alle 3 978 målinger | Identisk sjekksum før, etter og etter tilbakeføring. Skjemaet er likt utgangspunktet etterpå |
+| `supabase/tests` på Postgres 17 i minnet | 24 av 24 |
+| Mottak og varsler kjørt i Deno mot lokal database og simulert leverandør | Lagring, dobbel innsending, nedetid og nytt forsøk virker |
+| Vanlig nettleser | Kan ikke kalle funksjonene, lese varselkøen eller lese notater |
+| `0001`: innsending uten de nye feltene, og MatchScore-rollens lesing | Virker som før |
 
-## Før bruk
+Produksjon kjører 17.6. Prøv likevel alt på en kopi der før bruk. Ingen ekte varsler er sendt.
 
-1. Sesongkortene får forventet intervall 720 minutter. Det må stemme med det som er satt i Scanner Control.
-2. Nye kamper får `unknown` til `ministaut-register-match` sender type. Det hører til fase 2.
-3. Dagens nettside bruker ikke de nye feltene. Ingenting endrer seg for besøkende før webkoden oppdateres.
+## Rekkefølge ved innføring
+
+Skanneren må stå stille eller ha tom kø mens mottaket byttes. Den prøver på nytt selv hvis noe feiler.
+
+1. `0001`. Sesongkortene får forventet intervall 720 minutter, som må stemme med Scanner Control. Nye kamper får `unknown` til registreringen sender type.
+2. `0002`, og deretter `ministaut-ingest` og `ministaut-koteng-ingest`.
+3. Kontroller at hemmelighetene `VAPID_CONTACT` og `MINISTAUT_SITE_URL` er satt. Den første er nå påkrevd. Den andre må være `https://matchscore.no/ministaut/` eller utelates.
+4. `0003`, og deretter `ministaut-push-notify`. Planen på hvert tiende minutt er uendret.
+
+Ved tilbakeføring rulles edge-funksjonen tilbake før SQL-en.
+
+## Oppførsel som endres
+
+- Samme måling sendt på nytt gir samme svar som før. Samme id med andre tall ble tidligere overskrevet, og avvises nå med 409.
+- En databasefeil under innlogging gir 503 i stedet for 401.
+- Et varsel som feiler, prøves på nytt i opptil åtte forsøk. Varsler om nye billetter utløper etter tre timer.
+- Arrangementer uten avspark beholder varslene sine.

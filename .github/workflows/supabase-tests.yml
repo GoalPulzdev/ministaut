@@ -1,0 +1,20 @@
+name: Supabase tests
+on:
+  pull_request:
+    paths: ["supabase/**", "docs/2027/sql/**", ".github/workflows/supabase-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["supabase/**", "docs/2027/sql/**", ".github/workflows/supabase-tests.yml"]
+permissions:
+  contents: read
+jobs:
+  # Kjører mot en tom Postgres 17 i minnet. Ingen kobling til produksjon.
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm ci && npm test
+        working-directory: supabase/tests
