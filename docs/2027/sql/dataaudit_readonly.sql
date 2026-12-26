@@ -1,7 +1,7 @@
 -- Ministaut 2027, fase 1: lesespørringer til dataauditen (GoalPulz Sql).
 -- Bare lesing: hver bolk går i en READ ONLY-transaksjon med tidsgrense og rulles tilbake.
 -- Ingen spørring leser tokenhash, push-endepunkt eller push-nøkler.
--- Alle er kjørt 26.12.2026 i denne eller tilsvarende form. Resultater: 01-dataaudit-forberedelse.md.
+-- Alle er kjørt 26.12.2026 i denne eller tilsvarende form. Resultater: 01-dataaudit.md.
 
 -- Q1. Skjema, RLS og størrelse
 begin transaction read only; set local statement_timeout = '15s';
