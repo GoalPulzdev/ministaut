@@ -26,9 +26,10 @@ comment on column public.ministaut_matches.expected_interval_minutes is
 alter table public.ministaut_scans add column profile_version text check (length(profile_version) between 3 and 80);
 alter table public.ministaut_koteng_scans add column profile_version text check (length(profile_version) between 3 and 80);
 
--- 3. Felt som aldri er til salg. locked_fields brukes ikke til dette: den inngår i kravet om 60 felt og leses av MatchScore.
+-- 3. Felt som aldri er til salg, og felt som bare noen ganger er det (RB kan være bortefelt i populære kamper).
+--    locked_fields brukes ikke til dette: den inngår i kravet om 60 felt og leses av MatchScore.
 alter table public.ministaut_sections
-  add column sale_state text not null default 'sellable' check (sale_state in ('sellable', 'never_on_sale'));
+  add column sale_state text not null default 'sellable' check (sale_state in ('sellable', 'conditional', 'never_on_sale'));
 grant select (sale_state) on public.ministaut_sections to anon, authenticated;
 
 -- 4. Kvalitetsflagg. Merker perioder i historikken, endrer aldri tall.
@@ -67,6 +68,7 @@ update public.ministaut_koteng_matches set event_type = 'season_pass', expected_
  where event_key = '6acc9e4a3549bc0f9595cfb4';                                                                   -- Sesongkort Koteng 2027
 update public.ministaut_sections set sale_state = 'never_on_sale'
  where section_code in ('A', 'B', 'C', 'D', 'E', 'F', 'G', 'PRESSE');
+update public.ministaut_sections set sale_state = 'conditional' where section_code = 'RB';
 
 -- 6. De viktigste flaggene fra auditen. Full liste: docs/2027/data/avviksliste.csv.
 insert into public.ministaut_quality_flags (venue_id, match_id, flag, section_code, from_at, to_at, seats, note)
@@ -89,6 +91,7 @@ begin
   if (select count(*) from public.ministaut_matches where event_type <> 'unknown') <> 5 then raise exception 'Uventet antall Lerkendal-arrangementer'; end if;
   if (select count(*) from public.ministaut_koteng_matches where event_type <> 'unknown') <> 3 then raise exception 'Uventet antall Koteng-arrangementer'; end if;
   if (select sum(capacity) from public.ministaut_sections where sale_state = 'never_on_sale') <> 623 then raise exception 'Uventet kapasitet utenfor salg'; end if;
+  if (select sum(capacity) from public.ministaut_sections where sale_state = 'sellable') <> 17862 then raise exception 'Uventet kapasitet i vanlig salg'; end if;
   if (select count(*) from public.ministaut_quality_flags) <> 5 then raise exception 'Uventet antall flagg'; end if;
 end $$;
 commit;
