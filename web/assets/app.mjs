@@ -39,6 +39,7 @@ import {
   comparableSection,
   expectedInterval,
   isSeasonPass,
+  mergeVenues,
   onSale,
   referenceScans,
   seatsOnSale,
@@ -1898,7 +1899,10 @@ async function renderComparison(match, scans, version, id) {
       })),
     );
   } catch {
-    if (version === selectionVersion) panel.hidden = true;
+    if (version === selectionVersion) {
+      panel.hidden = true;
+      updateTrial(noTrial("Kunne ikke hente tidligere kamper"));
+    }
     return;
   }
   if (version !== selectionVersion || current !== id) return;
@@ -2213,7 +2217,7 @@ function renderVerdict() {
     box = $("fullVerdict");
   const last = lastRecords.at(-1);
   const v =
-    match && last
+    match && last && !outdated(match)
       ? fullVerdict({
           available: last.available_seated,
           mapped: stadiumByCode.size
@@ -2231,9 +2235,15 @@ function renderVerdict() {
   $("fullVerdictAnswer").textContent = v.answer;
   $("fullVerdictReason").textContent = v.reason;
 }
+// Old readings say nothing about demand now, so no conclusion is drawn from them.
+const outdated = (match) =>
+  overdue(lastRecords.at(-1)?.observed_at, expectedInterval(match));
 function renderPressure(match, scans, baseline) {
   const el = $("pressureIndex");
-  const p = isPlayed(match) || isSeasonPass(match) ? null : pressureIndex(scans, baseline);
+  const p =
+    isPlayed(match) || isSeasonPass(match) || outdated(match)
+      ? null
+      : pressureIndex(scans, baseline);
   el.hidden = !p;
   if (!p) return null;
   el.dataset.trend = p.value >= 125 ? "down" : p.value < 75 ? "up" : "flat";
@@ -2462,7 +2472,11 @@ async function renderSeason() {
   }
   const { drops, bestDay, moved } = seasonRecords(all);
   const hot = all
-    .filter((r) => !isPlayed(r.match))
+    .filter(
+      (r) =>
+        !isPlayed(r.match) &&
+        !overdue(r.scans.at(-1).observed_at, expectedInterval(r.match)),
+    )
     .map((r) => ({ title: r.title, p: pressureIndex(r.scans, drops) }))
     .filter((x) => x.p)
     .sort((a, b) => b.p.value - a.p.value)[0];
@@ -2819,22 +2833,36 @@ async function refresh() {
   refreshPromise = (async () => {
     $("error").textContent = "";
     $("retryLoad").hidden = true;
-    const [men, women] = await Promise.all([
+    const results = await Promise.allSettled([
       load(
         "ministaut_matches?select=id,event_key,title,kickoff_at&is_published=eq.true&order=kickoff_at.asc",
+      ).then((rows) =>
+        rows.map((m) => ({
+          ...m,
+          team_category: "men",
+          venue_id: "lerkendal",
+        })),
       ),
       load(
         "ministaut_koteng_matches?select=id,event_key,title,kickoff_at,venue_id,team_category&is_published=eq.true&order=kickoff_at.asc",
       ),
     ]);
-    allMatches = men
-      .map((m) => ({ ...m, team_category: "men", venue_id: "lerkendal" }))
-      .concat(women);
+    const merged = mergeVenues(results, allMatches);
+    if (merged.failed.length === results.length) throw results[0].reason;
+    allMatches = merged.matches;
     if (!teamInitialized) {
       activeTeam = teamFromURL(allMatches, window.location.search);
       teamInitialized = true;
     }
     await showTeam(activeTeam, { share: false });
+    if (merged.failed.length) {
+      $("error").textContent =
+        "Får ikke hentet nye tall fra " + merged.failed.join(" og ") + " nå.";
+      $("retryLoad").hidden = false;
+      if (!matches.length)
+        $("matchCards").textContent =
+          "Billettoversikten er midlertidig utilgjengelig.";
+    }
   })()
     .catch((error) => {
       $("error").textContent = "Kunne ikke hente billettdata. Prøv igjen.";

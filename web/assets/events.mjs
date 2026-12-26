@@ -48,3 +48,21 @@ export const onSale = (row) =>
   !(SOMETIMES_ON_SALE.has(row.section_code) && row.free === 0);
 export const seatsOnSale = (rows) =>
   rows.filter(onSale).reduce((sum, r) => sum + r.capacity, 0);
+
+const VENUES = [
+  { id: "lerkendal", name: "Lerkendal" },
+  { id: "koteng_arena", name: "Koteng Arena" },
+];
+/** One venue failing never hides the other; its last known matches are kept. */
+export function mergeVenues(results, previous) {
+  return {
+    matches: VENUES.flatMap((venue, i) =>
+      results[i].status === "fulfilled"
+        ? results[i].value
+        : previous.filter((m) => m.venue_id === venue.id),
+    ),
+    failed: VENUES.filter((_, i) => results[i].status !== "fulfilled").map(
+      (venue) => venue.name,
+    ),
+  };
+}

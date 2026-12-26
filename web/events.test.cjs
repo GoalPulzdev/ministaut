@@ -102,4 +102,21 @@ assert.deepEqual(m.runs([t(0), t(1), t(2), t(50), t(51)], 60), [
 ]);
 assert.deepEqual(m.runs([t(0), t(12), t(24)], 720), [[0, 3]]);
 assert.deepEqual(m.runs([], 60), []);
+// Svikter én arena, vises den andre som normalt, og sist kjente kamper beholdes.
+const ok = (value) => ({ status: "fulfilled", value }),
+  down = { status: "rejected", reason: new Error("nede") };
+const men = [{ id: "1", venue_id: "lerkendal" }],
+  women = [{ id: "2", venue_id: "koteng_arena" }];
+assert.deepEqual(e.mergeVenues([ok(men), ok(women)], []), {
+  matches: [...men, ...women],
+  failed: [],
+});
+assert.deepEqual(e.mergeVenues([ok(men), down], women), {
+  matches: [...men, ...women],
+  failed: ["Koteng Arena"],
+});
+assert.deepEqual(e.mergeVenues([down, ok(women)], []), {
+  matches: women,
+  failed: ["Lerkendal"],
+});
 console.log("PASS: event type, interval, sections on sale, records and gaps");
