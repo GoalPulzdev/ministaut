@@ -34,13 +34,19 @@ begin
 
   for v in select distinct match_id, venue_id from public.ministaut_push_subscriptions loop
     select x.* into v_match from (
-      select title, kickoff_at, event_key from public.ministaut_matches where id = v.match_id
+      select title, kickoff_at, event_key, is_published from public.ministaut_matches where id = v.match_id
       union all
-      select title, kickoff_at, event_key from public.ministaut_koteng_matches where id = v.match_id) x;
+      select title, kickoff_at, event_key, is_published from public.ministaut_koteng_matches where id = v.match_id) x;
     -- Slettet eller spilt. Et arrangement uten avspark er ikke spilt og beholder varslene.
     if not found or v_match.kickoff_at <= now() then
       delete from public.ministaut_push_subscriptions where match_id = v.match_id;
       delete from public.ministaut_push_state where match_id = v.match_id;
+      continue;
+    end if;
+    -- Skjult arrangement: ingen varsler, heller ikke de som venter.
+    if not v_match.is_published then
+      delete from public.ministaut_push_outbox o using public.ministaut_push_subscriptions s
+        where s.id = o.subscription_id and s.match_id = v.match_id and o.status = 'waiting';
       continue;
     end if;
 
@@ -53,6 +59,12 @@ begin
         where match_id = v.match_id and reading_status in ('observed', 'accepted')) x
       order by x.observed_at desc, x.id desc limit 1;
     if not found or v_last.id = v_base_id then continue; end if;
+    -- En måling som kommer sent inn er ikke «nå». Neste ferske måling sammenlignes med den som ble behandlet sist.
+    if v_last.observed_at < now() - interval '3 hours' then
+      insert into public.ministaut_push_state (match_id, venue_id, last_scan_id)
+      values (v.match_id, v.venue_id, v_last.id) on conflict (match_id) do nothing;
+      continue;
+    end if;
 
     -- Sammenlign med målingen som ble behandlet sist, ellers med den forrige.
     select x.* into v_base from (
@@ -70,8 +82,8 @@ begin
       insert into public.ministaut_push_outbox (subscription_id, dedupe_key, expires_at, payload)
       select s.id, 'release:' || s.id || ':' || v_last.id,
         least(now() + interval '3 hours', coalesce(v_match.kickoff_at, 'infinity')),
-        jsonb_build_object('title', 'Nye billetter: ' || v_match.title,
-          'body', replace(to_char(v_up, 'FM999,999'), ',', ' ') || ' flere ledige sitteplasser siden forrige måling. Nå '
+        jsonb_build_object('title', 'Flere ledige: ' || v_match.title,
+          'body', replace(to_char(v_up, 'FM999,999'), ',', ' ') || ' flere ledige sitteplasser enn ved forrige måling. Nå '
             || replace(to_char(v_last.available_seated, 'FM999,999'), ',', ' ') || ' ledige.',
           'url', v_url, 'tag', 'release-' || v.match_id)
       from public.ministaut_push_subscriptions s

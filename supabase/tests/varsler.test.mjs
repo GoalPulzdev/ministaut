@@ -9,12 +9,13 @@ async function setup({ kickoff = "now()+interval '3 days'" } = {}) {
     `insert into ministaut_matches(event_key,title,kickoff_at) values('testkamp0001','Rosenborg – Test',${kickoff}) returning id`,
   );
   let n = 0;
-  const scan = async (available, pa = 100, locked = []) => {
+  // Målingene er ferske og kommer i rekkefølge, om ikke testen ber om noe annet.
+  const scan = async (available, pa = 100, locked = [], hoursOld = 0) => {
     n++;
     const s = await x.one(
       `insert into ministaut_scans(match_id,source_run_id,observed_at,available_seated,counted_sections,locked_fields)
-       values($1,$2,now()-interval '1 day'+$3*interval '1 minute',$4,60-coalesce(array_length($5::text[],1),0),$5) returning id`,
-      [id, "run_" + String(n).padStart(5, "0"), n, available, locked],
+       values($1,$2,now()-interval '1 hour'+$3*interval '1 minute'-$6*interval '1 hour',$4,60-coalesce(array_length($5::text[],1),0),$5) returning id`,
+      [id, "run_" + String(n).padStart(5, "0"), n, available, locked, hoursOld],
     );
     await x.db.query("insert into ministaut_section_measurements values($1,'PA',$2,998)", [s.id, pa]);
   };
@@ -62,8 +63,8 @@ test("nye billetter gir ett varsel med riktig tekst og lenke", async () => {
   await x.run();
   assert.equal(x.sent.length, 1);
   const { title, body, url, ttl } = x.sent[0];
-  assert.equal(title, "Nye billetter: Rosenborg – Test");
-  assert.equal(body, "1 250 flere ledige sitteplasser siden forrige måling. Nå 2 250 ledige.");
+  assert.equal(title, "Flere ledige: Rosenborg – Test");
+  assert.equal(body, "1 250 flere ledige sitteplasser enn ved forrige måling. Nå 2 250 ledige.");
   assert.equal(url, SITE + "?kamp=testkamp0001");
   assert.ok(ttl > 0 && ttl <= 3 * 3600);
 });
@@ -137,6 +138,50 @@ test("arrangement uten avspark beholder varslene", async () => {
   await x.run();
   assert.equal(x.sent.length, 1);
   assert.equal(await subs(x), 1);
+});
+test("en gammel måling varsler ikke, men neste ferske gjør det", async () => {
+  const x = await setup();
+  await x.subscribe("release");
+  await x.subscribe("section", "PA", 25);
+  await x.scan(1000, 100, [], 30);
+  await x.run();
+  await x.scan(1100, 20, [], 20);
+  await x.run();
+  assert.equal(x.sent.length, 0);
+  await x.scan(1100, 20);
+  await x.run();
+  assert.equal(x.sent.length, 2);
+});
+test("første kjøring på gamle målinger setter bare utgangspunktet", async () => {
+  const x = await setup();
+  await x.subscribe("release");
+  await x.scan(1000, 100, [], 30);
+  await x.scan(1100, 100, [], 30);
+  await x.run();
+  assert.equal(x.sent.length, 0);
+  await x.scan(1150);
+  await x.run();
+  assert.equal(x.sent[0].body, "50 flere ledige sitteplasser enn ved forrige måling. Nå 1 150 ledige.");
+});
+test("skjult kamp varsler ikke, men beholder abonnementet", async () => {
+  const x = await setup();
+  await x.subscribe("release");
+  await x.scan(1000);
+  await x.scan(1100);
+  await x.db.exec("update ministaut_matches set is_published=false");
+  await x.run();
+  assert.equal(x.sent.length, 0);
+  assert.equal(await subs(x), 1);
+});
+test("ventende varsel stopper når kampen er spilt eller skjult", async () => {
+  const x = await setup();
+  await x.subscribe("release");
+  await x.scan(1000);
+  await x.scan(1100);
+  await x.rpc("ministaut_push_plan", [SITE]);
+  await x.db.exec("update ministaut_matches set is_published=false");
+  await x.run();
+  assert.equal(x.sent.length, 0);
 });
 test("spilt kamp rydder varslene", async () => {
   const x = await setup({ kickoff: "now()-interval '1 minute'" });
