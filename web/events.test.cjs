@@ -26,8 +26,8 @@ assert.equal(stale(match, 1.7), true);
 assert.equal(stale(pass, 13), false, "12 timer mellom målinger er normalt");
 assert.equal(stale(pass, 19), true);
 assert.equal(stale({ ...match, expected_interval_minutes: 120 }, 2.9), false);
-assert.match(m.ageLabel(hoursAgo(13), 720), /^Sist målt/);
-assert.match(m.ageLabel(hoursAgo(13)), /^Venter på ny måling/);
+assert.match(m.ageLabel(hoursAgo(13), 720), /^Sist oppdatert/);
+assert.match(m.ageLabel(hoursAgo(13)), /^Venter på nye tall\. Sist oppdatert/);
 
 // Felt: A–G og PRESSE er aldri til salg. RB er med bare når det viser ledighet.
 const row = (section_code, free, capacity) => ({ section_code, free, capacity });

@@ -1063,7 +1063,7 @@ async function refreshRows() {
         row.foot.textContent = isPlayed(m)
           ? "ledige ved avspark"
           : outdated(m, scans[0])
-            ? "målt " + date(scans[0].observed_at)
+            ? "oppdatert " + date(scans[0].observed_at)
             : pulse
               ? changeText(pulse.difference, "siste døgn").join("").toLowerCase()
               : "ledige nå";
