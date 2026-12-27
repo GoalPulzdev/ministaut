@@ -1,4 +1,4 @@
-/* Ministaut 2027, "Stadionpuls": the map is the page. Black, pitch green, one mint accent. */
+/* Ministaut 2027, "Stadionpuls": the map is the page. */
 @font-face {
   font-family: "Barlow";
   font-weight: 400;
@@ -31,24 +31,20 @@
 }
 :root {
   color-scheme: dark;
+  /* RBK: white and black, with the gold Ministaut has always used. */
   --black: #000;
-  --pitch: #0b271c;
-  --pitch-raised: #123527;
+  --panel: #141414;
+  --panel-raised: #222;
   --line: #3a3a3a;
-  --pitch-line: #2d5a47;
   --ink: #fff;
   --soft: #cfcfcf;
-  --mint: #c4f0d2;
-  --on-mint: #06170f;
-  --free-5: #c4f0d2;
-  --free-4: #6fc291;
-  --free-3: #3f9468;
-  --free-2: #2a5f45;
-  --less-3: #ffb35c;
-  --less-2: #c47a2c;
-  --less-1: #7d4f1f;
-  --more: #8cc4f5;
-  --flat: #47584f;
+  --gold: #dfc38d;
+  --on-gold: #17130d;
+  --free-5: #f6f5f1;
+  --free-4: #dfc38d;
+  --free-3: #a5854a;
+  --free-2: #5e4a28;
+  --flat: #363636;
   --head: "Barlow Condensed", "Arial Narrow", Arial, sans-serif;
   --text: "Barlow", Arial, sans-serif;
   --edge: 32px;
@@ -176,7 +172,7 @@ main:focus {
 }
 .nav a[aria-current] {
   color: #fff;
-  box-shadow: inset 0 -3px 0 var(--mint);
+  box-shadow: inset 0 -3px 0 var(--gold);
 }
 .seg {
   display: inline-flex;
@@ -210,9 +206,9 @@ main:focus {
   border-color: #fff;
 }
 .quiet[aria-pressed="true"] {
-  border-color: var(--mint);
-  background: var(--mint);
-  color: var(--on-mint);
+  border-color: var(--gold);
+  background: var(--gold);
+  color: var(--on-gold);
 }
 .notices {
   display: flex;
@@ -264,7 +260,7 @@ main:focus {
   color: var(--soft);
 }
 .age[data-stale="true"] {
-  color: #ffce94;
+  color: #f3a861;
 }
 #backToLatest {
   margin-top: 14px;
@@ -273,7 +269,7 @@ main:focus {
   grid-area: map;
   min-width: 0;
   padding: 28px 32px 24px;
-  background: var(--pitch);
+  background: var(--panel);
 }
 .map {
   max-width: 900px;
@@ -298,7 +294,7 @@ main:focus {
 }
 .stadium-map .pitch {
   fill: none;
-  stroke: #6f9a86;
+  stroke: #7a7a7a;
   stroke-width: 2;
 }
 .stadium-map-mini .pitch {
@@ -357,11 +353,11 @@ main:focus {
 }
 .field rect {
   fill: transparent;
-  stroke: #5d8a75;
+  stroke: #6b6b6b;
   stroke-dasharray: 3 3;
 }
 .field text {
-  fill: #a9c9b8;
+  fill: #b0b0b0;
 }
 .field[data-state="ample"] rect,
 .field[data-state="some"] rect,
@@ -383,11 +379,11 @@ main:focus {
 }
 .field[data-state="none"] rect {
   fill: #000;
-  stroke: #7fa592;
+  stroke: #8f8f8f;
   stroke-dasharray: none;
 }
 .field:is([data-state="ample"], [data-state="some"], [data-state="few"]) text {
-  fill: var(--on-mint);
+  fill: var(--on-gold);
 }
 .field:is([data-state="critical"], [data-state="none"]) text {
   fill: #fff;
@@ -396,23 +392,23 @@ main:focus {
   stroke: none;
 }
 .field[data-change="strong"] rect {
-  fill: var(--less-3);
+  fill: var(--free-4);
 }
 .field[data-change="medium"] rect {
-  fill: var(--less-2);
+  fill: var(--free-3);
 }
 .field[data-change="low"] rect {
-  fill: var(--less-1);
+  fill: var(--free-2);
 }
 .field[data-change="flat"] rect {
   fill: var(--flat);
 }
 .field[data-change="increase"] rect {
-  fill: var(--more);
+  fill: var(--free-5);
 }
 .field:is([data-change="off"], [data-change="unknown"]) rect {
   fill: transparent;
-  stroke: #5d8a75;
+  stroke: #6b6b6b;
 }
 .field:is(
     [data-change="strong"],
@@ -426,7 +422,7 @@ main:focus {
   fill: #fff;
 }
 .field:is([data-change="off"], [data-change="unknown"]) text {
-  fill: #a9c9b8;
+  fill: #b0b0b0;
 }
 .key {
   display: flex;
@@ -434,7 +430,7 @@ main:focus {
   gap: 8px 22px;
   margin-top: 18px;
   font-size: 15px;
-  color: #e3efe8;
+  color: #e0e0e0;
 }
 .key li {
   display: inline-flex;
@@ -460,31 +456,31 @@ main:focus {
 }
 .key [data-state="none"] {
   background: #000;
-  box-shadow: inset 0 0 0 1px #7fa592;
+  box-shadow: inset 0 0 0 1px #8f8f8f;
 }
 .key [data-state="off"],
 .key [data-change="off"] {
-  border: 1px dashed #8fb3a0;
+  border: 1px dashed #8f8f8f;
 }
 .key [data-change="strong"] {
-  background: var(--less-3);
+  background: var(--free-4);
 }
 .key [data-change="medium"] {
-  background: var(--less-2);
+  background: var(--free-3);
 }
 .key [data-change="low"] {
-  background: var(--less-1);
+  background: var(--free-2);
 }
 .key [data-change="flat"] {
   background: var(--flat);
 }
 .key [data-change="increase"] {
-  background: var(--more);
+  background: var(--free-5);
 }
 .map-note {
   margin-top: 12px;
   font-size: 15px;
-  color: #d3e4da;
+  color: #cfcfcf;
 }
 .field-card {
   padding: 18px 20px;
@@ -548,8 +544,8 @@ main:focus {
   justify-content: center;
   min-height: 54px;
   border-radius: 27px;
-  background: var(--mint);
-  color: var(--on-mint);
+  background: var(--gold);
+  color: var(--on-gold);
   font-size: 18px;
   font-weight: 600;
   text-decoration: none;
@@ -596,8 +592,8 @@ main:focus {
   grid-area: time;
   min-width: 0;
   padding: 24px var(--edge) 32px;
-  border-top: 1px solid var(--pitch-line);
-  background: var(--pitch);
+  border-top: 1px solid var(--line);
+  background: var(--panel);
 }
 .time-head {
   display: flex;
@@ -608,7 +604,7 @@ main:focus {
 }
 .time .meta {
   margin-top: 6px;
-  color: #d3e4da;
+  color: #cfcfcf;
 }
 .timeline {
   position: relative;
@@ -657,13 +653,13 @@ main:focus {
   padding: 12px 10px 14px;
   border: 2px solid transparent;
   border-radius: 6px;
-  background: var(--pitch-raised);
+  background: var(--panel-raised);
   font-size: 15px;
   font-weight: 500;
   text-align: left;
 }
 .film button:hover {
-  border-color: #7fa592;
+  border-color: #8f8f8f;
 }
 .film button[aria-pressed="true"] {
   border-color: #fff;
@@ -766,7 +762,7 @@ button.row:hover strong {
   text-underline-offset: 4px;
 }
 .row[aria-current="true"] strong {
-  color: var(--mint);
+  color: var(--gold);
 }
 .tiles {
   display: grid;
@@ -843,7 +839,7 @@ button.row:hover strong {
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--mint);
+  accent-color: var(--gold);
 }
 .scroll {
   margin-top: 28px;
@@ -914,7 +910,7 @@ button.row:hover strong {
   font-weight: 500;
 }
 .field-grid button[aria-pressed="true"] {
-  color: var(--mint);
+  color: var(--gold);
 }
 .field-grid span {
   color: var(--soft);

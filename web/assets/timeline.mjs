@@ -132,7 +132,7 @@ export function drawTimeline(
   const end = projected || played ? "Avspark" : shortDay(times.at(-1));
   let svg =
     `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">` +
-    `<line x1="${side}" x2="${W - side}" y1="${base}" y2="${base}" stroke="#6f9a86"/>`;
+    `<line x1="${side}" x2="${W - side}" y1="${base}" y2="${base}" stroke="#7a7a7a"/>`;
   if (projected) {
     const from = point(times.length - 1),
       px = x(k).toFixed(1);
@@ -141,11 +141,11 @@ export function drawTimeline(
       `<path d="M${px} ${y(forecast.high).toFixed(1)}V${y(forecast.low).toFixed(1)}" stroke="#fff" stroke-width="4"/>`;
   }
   svg +=
-    `<path d="${line}" fill="none" stroke="#c4f0d2" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
-    `<text x="${side}" y="${H - 9}" fill="#d3e4da" font-size="15">${shortDay(t0)}</text>` +
-    `<text x="${W - side}" y="${H - 9}" text-anchor="end" fill="#d3e4da" font-size="15">${end}</text>` +
+    `<path d="${line}" fill="none" stroke="#dfc38d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +
+    `<text x="${side}" y="${H - 9}" fill="#cfcfcf" font-size="15">${shortDay(t0)}</text>` +
+    `<text x="${W - side}" y="${H - 9}" text-anchor="end" fill="#cfcfcf" font-size="15">${end}</text>` +
     `<line class="hand" y1="${top - 10}" y2="${base}" stroke="#fff" stroke-width="2"/>` +
-    `<circle class="knob" r="9" fill="#fff" stroke="#0b271c" stroke-width="3"/>` +
+    `<circle class="knob" r="9" fill="#fff" stroke="#141414" stroke-width="3"/>` +
     `<text class="hand-label" y="22" fill="#fff" font-size="17" font-weight="600"></text></svg>`;
   target.innerHTML = svg;
   const slider = document.createElement("input");

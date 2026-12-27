@@ -1,6 +1,6 @@
 # Fase 4: ny nettside, første del
 
-Tom valgte retning C, Stadionpuls, 26.12.2026. Dette er den ekte siden, ikke en skisse. Den er **ikke publisert**.
+Tom valgte retning C, Stadionpuls, 26.12.2026. Dette er den ekte siden, ikke en skisse. Den er slått sammen til `main`, men **ikke publisert** på matchscore.no.
 
 ![Molde-kampen 9. november](web/molde-1536.webp)
 
@@ -36,7 +36,7 @@ Kartet for en annen dag henter bare den ene målingen og målingen et døgn før
 |---|---|
 | Webtester, røyktest og eslint | 10 testfiler består |
 | Bredder 320, 390, 820 og 1536 | Ingen vannrett rulling, ingen feil i konsollen |
-| Automatisk tilgjengelighetssjekk (axe, WCAG 2.2 AA) | Ett funn på seks visninger: tabellen i Historikk kunne ikke nås med tastatur. Rettet |
+| Automatisk tilgjengelighetssjekk (axe, WCAG 2.2 AA) | Ett funn på seks visninger, sjekket på nytt etter fargebyttet: tabellen i Historikk kunne ikke nås med tastatur. Rettet |
 | Drag, piltaster, valg av felt, tilbakeknapp, rask bytting | Virker |
 | Oppdatering mens en annen dag vises | Valgt tidspunkt beholdes |
 | Koteng, Lerkendal, målinger, felt eller alt nede | Egen melding for hvert tilfelle, og gammelt kart blir aldri stående under nytt tall |
@@ -46,7 +46,8 @@ Kontrollen er gjort i Chrome mot en lokal kopi av datakilden. Kampen mot KFUM er
 ## Bevisste endringer
 
 - Stadionfotoet, klubbmerket fra Sportmonks og seriffskriften er borte.
-- Fargene i kartet er én skala fra lyst til mørkt, så de kan skilles uten å se rødt og grønt.
+- Fargene er RBKs svart og hvitt, med gullet Ministaut alltid har brukt (`#dfc38d`). Tom ba om dette 27.12.2026, og den grønne bakgrunnen fra skissen er borte.
+- Kartet går fra hvitt (god plass) via gull til svart (ingen ledige). Feltene skilles på lyshet, så ingen trenger å se forskjell på rødt og grønt.
 - Skriften Barlow ligger i `web/assets/fonts` med åpen lisens. Siden henter ikke noe fra Google.
 - Varselknappen sier «flere ledige», ikke «nye billetter».
 - `app.mjs` er halvert. Datahenting, kart, tidslinje, varsler og deling har egne filer.

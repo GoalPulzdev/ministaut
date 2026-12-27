@@ -2,10 +2,10 @@
 import { fieldState, fieldTiles } from "./stadium-map.mjs";
 
 const FILL = {
-  ample: "#c4f0d2",
-  some: "#6fc291",
-  few: "#3f9468",
-  critical: "#2a5f45",
+  ample: "#f6f5f1",
+  some: "#dfc38d",
+  few: "#a5854a",
+  critical: "#5e4a28",
   none: "#000",
 };
 export function shareImage({ title, when, value, caption, lines, venue, rows, locked, host }) {
@@ -28,7 +28,7 @@ export function shareImage({ title, when, value, caption, lines, venue, rows, lo
 
   const top = 500,
     height = 500;
-  g.fillStyle = "#0b271c";
+  g.fillStyle = "#141414";
   g.fillRect(0, top, S, height);
   const tiles = fieldTiles(venue),
     right = Math.max(...tiles.map((t) => t.x + t.w)),
@@ -47,7 +47,7 @@ export function shareImage({ title, when, value, caption, lines, venue, rows, lo
       g.fillRect(...box);
     }
     if (!FILL[state] || state === "none") {
-      g.strokeStyle = "#5d8a75";
+      g.strokeStyle = "#8f8f8f";
       g.lineWidth = 1.5;
       g.strokeRect(...box);
     }

@@ -2,9 +2,9 @@
 import { chartDimensions } from "./charts.mjs";
 import { fmt, runs } from "./models.mjs";
 
-export const MINE = "#c4f0d2";
-export const OTHERS = ["#3987d5", "#c9741f", "#9a6fd0"];
-const DASHES = ["9 5", "2 5", "14 4 3 4"];
+export const MINE = "#f6f5f1";
+export const OTHERS = ["#dfc38d", "#bdbdbd", "#b0703a"];
+const DASHES = ["9 5", "3 4", "14 4 3 4"];
 
 /** lines: [{ title, points: [{h, v}], mine }]; at most one mine and three others. */
 export function drawCompare(target, legend, lines, span) {
