@@ -39,8 +39,8 @@ assert.match(result.sectionDeltaLabel(4), /flere ledige/);
 for (const id of [
   "viewAvailability",
   "viewHeat",
-  "sectionRecords",
-  "heatStatus",
+  "stadiumMap",
+  "sectionDetail",
 ])
   assert.ok(html.includes('id="' + id + '"'), id + " HTML hook");
 console.log(

@@ -8,7 +8,9 @@ import { displayedForecast, STAND_GROUPS } from "../assets/models.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 execFileSync(process.execPath, [path.join(root, "build.js")]);
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-const app = fs.readFileSync(path.join(root, "assets/app.mjs"), "utf8");
+const app = ["app.mjs", "alerts.mjs"]
+  .map((file) => fs.readFileSync(path.join(root, "assets", file), "utf8"))
+  .join("\n");
 assert.equal(
   fs.readFileSync(path.join(root, "public/index.html"), "utf8"),
   html,
@@ -25,6 +27,14 @@ for (const asset of [
   "stadium-layout.mjs",
   "charts.mjs",
   "events.mjs",
+  "alerts.mjs",
+  "compare-chart.mjs",
+  "data.mjs",
+  "routes.mjs",
+  "share.mjs",
+  "stadium-map.mjs",
+  "timeline.mjs",
+  "fonts/barlow-condensed-latin-700-normal.woff2",
   "paging.mjs",
   "match-card.mjs",
 ]) {

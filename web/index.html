@@ -4,530 +4,287 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link rel="icon" type="image/png" href="./icon-192.png" />
-    <meta name="theme-color" content="#070707" />
+    <meta name="theme-color" content="#000000" />
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="apple-touch-icon" href="./icon-192.png" />
     <meta
       name="description"
-      content="Følg billettsalget før Rosenborgs hjemmekamper. Se ledige sitteplasser, utviklingen og finn din plass på tribunen."
+      content="Se hvor det er ledige plasser på Lerkendal og Koteng Arena, og følg billettsalget til Rosenborgs hjemmekamper."
     />
-    <title>Ministaut · Følg billettsalget</title>
+    <title>Ministaut</title>
+    <link
+      rel="preload"
+      href="./assets/fonts/barlow-condensed-latin-700-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./assets/styles.css" />
   </head>
-  <body>
-    <noscript
-      ><p class="notice">
-        Slå på JavaScript for å hente billettmålinger.
-      </p></noscript
-    >
-    <a class="skip-link" href="#match-details">Hopp til billettstatus</a>
-    <main class="wrap">
-      <header class="top">
-        <a class="brand" href="./" aria-label="Ministaut forside">MINISTAUT</a>
-        <nav class="top-links" aria-label="Hovedmeny">
-          <a href="#matchCards">Kamper</a><a href="#chart-title">Utvikling</a
-          ><a href="#sections-title">Tribuner</a>
-        </nav>
-
-        <div class="team-mark">
-          <img
-            src="https://cdn.sportmonks.com/images/soccer/teams/23/1335.png"
-            alt="Rosenborg BK"
-            width="45"
-            height="45"
-          />
-        </div>
-      </header>
-      <section class="hero" aria-labelledby="page-title">
-        <span id="teamOverline" class="sr-only">Billettstatus · RBK</span>
-        <h1 id="page-title">Følg billettsalget<br />til <em>Rosenborg.</em></h1>
-        <p id="teamDescription">
-          Følg ledige sitteplasser og utviklingen fram mot avspark.
-        </p>
-      </section>
-      <nav class="team-selector" aria-label="Velg lag">
-        <button
-          id="teamMen"
-          class="team-choice"
-          type="button"
-          aria-pressed="true"
-        >
-          <span class="team-copy"><strong>RBK</strong></span
-          ><span class="team-count" id="teamMenCount" hidden>—</span>
-        </button>
-        <button
-          id="teamWomen"
-          class="team-choice"
-          type="button"
-          aria-pressed="false"
-        >
-          <span class="team-copy"><strong>RBK Kvinner</strong></span
-          ><span class="team-count" id="teamWomenCount" hidden>—</span>
-        </button>
+  <body data-page="event">
+    <a class="skip-link" href="#content">Hopp til innholdet</a>
+    <header class="top">
+      <a class="brand" href="./">Ministaut</a>
+      <nav class="nav" aria-label="Hovedmeny">
+        <a href="./" data-nav="oversikt">Oversikt</a
+        ><a href="?side=kamper" data-nav="kamper">Kamper</a
+        ><a href="?side=sesongkort" data-nav="sesongkort" hidden>Sesongkort</a
+        ><a href="?side=historikk" data-nav="historikk">Historikk</a>
       </nav>
-      <section class="picker-section" aria-labelledby="picker-title">
-        <div class="section-heading">
-          <h2 id="picker-title" class="section-title">Kommende hjemmekamper</h2>
-        </div>
-        <div
-          class="match-list"
-          id="matchCards"
-          role="group"
-          aria-label="Velg kamp for valgt lag"
-        >
-          <div class="empty">Henter kampene …</div>
-        </div>
-        <section id="seasonPassSection" class="season-pass-section" aria-labelledby="seasonPassTitle" hidden>
-          <div class="section-heading">
-            <h2 id="seasonPassTitle" class="section-title">Sesongkort</h2>
-          </div>
-          <div class="match-list" id="seasonPassCards" role="group" aria-label="Sesongkort for valgt lag"></div>
-        </section>
-        <details id="playedSection" class="played-archive" hidden>
-          <summary id="playedTitle">Spilte kamper</summary>
-          <div
-            class="match-list"
-            id="playedCards"
-            role="group"
-            aria-label="Spilte kamper for valgt lag"
-          ></div>
-        </details>
-        <div id="womenPending" class="women-pending" hidden>
-          <div class="overline">RBK KVINNER · KOTENG ARENA</div>
-          <h3>RBK Kvinner · billetter</h3>
-          <p>
-            Vi følger med på billettene til RBK Kvinner. Her finner du
-            oversikten så snart den er tilgjengelig.
-          </p>
-          <a
-            href="https://billett.rbk.no/"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Se RBKs billettsalg ↗</a
-          >
-        </div>
-      </section>
+      <div class="seg" role="group" aria-label="Velg lag">
+        <button id="teamMen" type="button" aria-pressed="true">RBK</button
+        ><button id="teamWomen" type="button" aria-pressed="false">
+          Kvinner
+        </button>
+      </div>
+    </header>
+    <noscript><p class="notice">Slå på JavaScript for å se tallene.</p></noscript>
+    <div class="notices">
       <p id="error" class="notice" role="alert"></p>
-      <button id="retryLoad" class="pill" type="button" hidden>
+      <button id="retryLoad" class="quiet" type="button" hidden>
         Prøv igjen
       </button>
-      <section
-        class="results"
-        id="match-details"
-        aria-labelledby="selectedMatchTitle"
-      >
-        <div class="details-head">
-          <div>
-            <div class="overline" id="matchEyebrow">
-              LERKENDAL · BILLETTOVERSIKT
-            </div>
-            <h2 id="selectedMatchTitle">Velg en kamp over</h2>
-            <p id="kickoff">Kampstart</p>
-          </div>
-          <div class="actions">
-            <span id="age" class="badge" role="status"
-              >Henter siste måling …</span
-            ><button
-              class="pill"
-              type="button"
-              id="refresh"
-              aria-label="Hent oppdaterte billettmålinger"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M20 7v5h-5M4 17v-5h5" />
-                <path
-                  d="M6.1 7a7 7 0 0 1 11.5-1L20 9M4 15l2.4 3A7 7 0 0 0 17.9 17"
-                /></svg
-              ><span id="refreshLabel">Oppdater</span></button
-            ><button
-              class="pill"
-              type="button"
-              id="shareMatch"
-              aria-label="Lag innlegg og bilde for denne kampen"
-            >
-              Del
-            </button>
-          </div>
-          <div class="campaign-row">
+    </div>
+    <main id="content" tabindex="-1">
+      <div id="match-details" class="event">
+        <div class="stage">
+          <section class="lead" aria-labelledby="selectedMatchTitle">
+            <h1 id="selectedMatchTitle">Henter tallene …</h1>
+            <p id="kickoff" class="meta"></p>
+            <p id="available" class="num">—</p>
+            <p id="availabilityCaption" class="caption"></p>
+            <p id="age" class="age" role="status"></p>
             <a
               id="tickets"
-              class="ticket-link"
+              class="buy"
               href="https://billett.rbk.no/"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Gå til billettsalget for valgt Rosenborg-kamp"
-              ><span id="ticketLabel">Finn billetter</span>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M7 17 17 7M7 7h10v10" /></svg
-            ></a>
-            <div class="campaign-copy">
-              <strong id="campaignHeading">Ses på Lerkendal!</strong
-              ><span>Ta med noen på kamp. Sammen skaper vi trøkket.</span>
-            </div>
-          </div>
-        </div>
-        <div class="summary" id="stats">
-          <article class="card primary">
-            <div id="availabilityCaption" class="caption">
-              Ledige sitteplasser
-            </div>
-            <div id="available" class="big">—</div>
-            <div class="pulse-insights" aria-live="polite">
-              <div id="dailyPulse" class="daily-pulse" hidden></div>
-              <div id="weekPulse" class="daily-pulse" hidden></div>
-              <div id="pulseMomentum" class="daily-pulse" hidden></div>
-              <div id="pressureIndex" class="daily-pulse" hidden></div>
-            </div>
-          </article>
-        </div>
-
-        <section class="card graph" aria-labelledby="chart-title">
-          <div class="graph-header">
-            <div><h3 id="chart-title">Billettutvikling</h3></div>
-            <span id="chartCount" class="graph-count" hidden></span>
-          </div>
-          <div
-            class="chart-window"
-            role="group"
-            aria-label="Tidsperiode for graf"
-          >
-            <button type="button" data-chart-hours="24" aria-pressed="false">
-              24 t</button
-            ><button type="button" data-chart-hours="168" aria-pressed="true">
-              7 dager</button
-            ><button type="button" data-chart-hours="720" aria-pressed="false">
-              30 dager</button
-            ><button type="button" data-chart-hours="0" aria-pressed="false">
-              Alle
+              ><span id="ticketLabel">Finn billetter</span></a
+            >
+            <button id="backToLatest" class="quiet" type="button" hidden>
+              Vis siste måling
             </button>
-          </div>
-          <div class="chart-legend" id="chartLegend" hidden>
-            <span><i class="legend-real"></i> Målt</span
-            ><span
-              ><i class="legend-projected"></i>
-              <span id="chartForecastLabel">Prognose</span></span
-            ><span><i class="legend-band"></i> Mulig spenn</span>
-          </div>
-          <div id="chart" class="chart-wrap empty">
-            Venter på første registrerte måling.
-          </div>
-          <div class="chart-inspect" id="chartInspect" aria-live="polite">
-            <span id="inspectTime" class="inspect-timestamp">Siste måling</span>
-            <span id="inspectValue" class="inspect-value">—</span>
-            <span id="inspectDelta" class="inspect-delta"
-              >Velg et punkt i grafen</span
-            >
-          </div>
-        </section>
-        <section class="forecast-panel" aria-labelledby="projection-title">
-          <div id="fullVerdict" class="full-verdict" hidden aria-live="polite">
-            <span class="forecast-label">BLIR DET FULLT?</span>
-            <strong id="fullVerdictAnswer"></strong>
-            <span id="fullVerdictReason"></span>
-          </div>
-          <div class="forecast-lead">
-            <h3 id="projection-title">Anslag ved avspark</h3>
-            <p id="projection-subtitle"></p>
-          </div>
-          <div class="forecast-result">
-            <span class="forecast-label" id="projection-label"
-              >PROGNOSE VED AVSPARK</span
-            >
-            <strong class="forecast-number" id="projection-value"
-              >For tidlig å anslå</strong
-            >
-            <span class="forecast-range" id="projection-range"
-              >Oppdateres når datagrunnlaget er tilstrekkelig</span
-            >
-          </div>
-          <div
-            id="paceForecast"
-            class="pace-forecast"
-            hidden
-            aria-live="polite"
-          >
-            <span class="forecast-label">KAN SITTEPLASSENE BLI UTSOLGT?</span>
-            <span class="pace-forecast-lead"
-              >Med samme tempo som de siste 12 timene kan alle målte
-              sitteplasser være borte innen:</span
-            >
-            <strong id="paceForecastDate" class="pace-forecast-date"></strong>
-            <span id="paceForecastRate" class="pace-forecast-rate"></span>
-          </div>
-          <div id="alertRow" class="alert-row" hidden>
-            <button
-              id="alertRelease"
-              class="pill alert-pill"
-              type="button"
-              aria-pressed="false"
-            >
-              Varsle meg når nye billetter slippes
-            </button>
-            <span id="alertStatus" class="alert-status" role="status"></span>
-          </div>
-        </section>
-        <section class="card sections-panel" aria-labelledby="sections-title">
-          <div class="section-heading">
-            <h2 id="sections-title" class="section-title">Finn ditt felt</h2>
-            <span class="section-help" id="sectionStatus"
-              >Henter tribunekart …</span
-            >
-          </div>
-          <p class="section-intro" id="stadiumIntro">
-            Velg et felt for å se hvor mange sitteplasser som er ledige.
-          </p>
-          <div class="stadium-map-shell">
-            <button
-              id="mapExpand"
-              class="pill map-expand"
-              type="button"
-              aria-expanded="false"
-              aria-controls="stadiumMap"
-            >
-              Forstørr kart
-            </button>
-            <div class="map-switch">
-              <strong id="stadiumHeading"
-                >LERKENDAL · SITTEFELT <span class="map-revision"></span
-              ></strong>
-            </div>
-            <div class="insight-switch">
+          </section>
+          <section class="map-panel" aria-labelledby="sections-title">
+            <h2 id="sections-title" class="sr-only">Tribunekart</h2>
+            <div class="seg" role="group" aria-label="Vis i kartet">
               <button id="viewAvailability" type="button" aria-pressed="true">
-                Ledige nå</button
+                Ledige</button
               ><button id="viewHeat" type="button" aria-pressed="false">
-                Endring siste døgn</button
-              ><span id="heatStatus"></span>
+                Endring siste døgn
+              </button>
             </div>
-            <div
-              id="stadiumMap"
-              tabindex="0"
-              aria-label="Interaktiv skjematisk stadionoversikt"
-            ></div>
-            <div
-              id="legendAvailability"
-              class="map-legend"
-              aria-label="Andel ledige sitteplasser"
-            >
-              <span class="map-key"
-                ><i style="background: #318b5f"></i>Mange ledige (50 % +)</span
-              >
-              <span class="map-key"
-                ><i style="background: #a4af42"></i>Noen ledige (20–49 %)</span
-              >
-              <span class="map-key"
-                ><i style="background: #de983d"></i>Få ledige (8–19 %)</span
-              >
-              <span class="map-key"
-                ><i style="background: #c84a44"></i>Nesten fullt (1–7 %)</span
-              >
-              <span class="map-key"
-                ><i style="background: #6b4a4f"></i>Ingen ledige</span
-              >
-              <span class="map-key"
-                ><i class="map-key-off"></i>Ikke i salg eller ikke målt</span
-              >
-            </div>
-            <div
-              id="legendHeat"
-              class="map-legend"
-              aria-label="Endring i ledige plasser siste døgn"
-              hidden
-            >
-              <span class="map-key"
-                ><i style="background: #c84843"></i>Stor reduksjon</span
-              >
-              <span class="map-key"
-                ><i style="background: #da9042"></i>Middels reduksjon</span
-              >
-              <span class="map-key"
-                ><i style="background: #d7bf64"></i>Liten reduksjon</span
-              >
-              <span class="map-key"
-                ><i style="background: #4e896a"></i>Uendret</span
-              >
-              <span class="map-key"
-                ><i style="background: #4783b2"></i>Flere ledige</span
-              >
-              <span class="map-key"
-                ><i style="background: #4a4c52"></i>Ukjent</span
-              >
-            </div>
-            <p class="map-note">
-              Ståplasser er ikke med. Sjekk eksakt plass hos RBK før du kjøper.
-            </p>
-          </div>
-          <div class="stand-summary" id="standSummary" aria-live="polite">
-            <div class="stand-summary-loading">Henter tribuneoversikten …</div>
-          </div>
-          <details class="field-browser">
-            <summary>
-              Se alle sittefelt <span aria-hidden="true">+</span>
-            </summary>
-            <div class="section-grid" id="sectionGrid">
-              <p class="section-loading">Henter ledige plasser …</p>
-            </div>
-          </details>
-          <div id="sectionDetail" class="section-detail" aria-live="polite">
-            Velg et felt i kartet for å se ledige plasser.
-          </div>
-          <div id="sectionAlert" class="section-alert" hidden></div>
-          <details class="insight-details" hidden>
-            <summary>Mer statistikk <span aria-hidden="true">+</span></summary>
-            <div
-              id="sectionRecords"
-              class="insight-records"
-              aria-live="polite"
-            ></div>
-          </details>
-        </section>
-        <section
-          class="card compare-panel"
-          id="comparePanel"
-          aria-labelledby="compareTitle"
-          hidden
-        >
-          <div class="graph-header">
-            <div>
-              <div id="compareTitle" class="caption">
-                Sammenlignet med tidligere kamper
+            <div id="stadiumMap" class="map">Henter tribunekartet …</div>
+            <ul id="legendAvailability" class="key" aria-label="Fargene i kartet">
+              <li><i data-state="ample"></i>Minst halvparten ledig</li>
+              <li><i data-state="some"></i>20–49 %</li>
+              <li><i data-state="few"></i>8–19 %</li>
+              <li><i data-state="critical"></i>1–7 %</li>
+              <li><i data-state="none"></i>Ingen ledige</li>
+              <li><i data-state="off"></i>Ikke i salg eller ikke målt</li>
+            </ul>
+            <ul id="legendHeat" class="key" aria-label="Fargene i kartet" hidden>
+              <li><i data-change="strong"></i>40 eller flere færre</li>
+              <li><i data-change="medium"></i>15–39 færre</li>
+              <li><i data-change="low"></i>1–14 færre</li>
+              <li><i data-change="flat"></i>Uendret</li>
+              <li><i data-change="increase"></i>Flere ledige</li>
+              <li><i data-change="off"></i>Kan ikke sammenlignes</li>
+            </ul>
+            <p id="sectionStatus" class="map-note" role="status"></p>
+          </section>
+          <section class="time" aria-labelledby="time-title">
+            <div class="time-head">
+              <div>
+                <h2 id="time-title">Se kartet på en annen dag</h2>
+                <p id="axisNote" class="meta"></p>
               </div>
-              <p class="graph-desc">
-                Ledige plasser mot tid igjen til avspark.
-              </p>
+              <div class="seg" role="group" aria-label="Periode">
+                <button type="button" data-chart-hours="24" aria-pressed="false">
+                  1 døgn</button
+                ><button type="button" data-chart-hours="168" aria-pressed="false">
+                  7 dager</button
+                ><button type="button" data-chart-hours="720" aria-pressed="false">
+                  30 dager</button
+                ><button type="button" data-chart-hours="0" aria-pressed="true">
+                  Alt
+                </button>
+              </div>
             </div>
+            <div id="timeline" class="timeline"></div>
+            <div id="film" class="film" role="group" aria-label="Kartet på seks tidspunkt" hidden></div>
+          </section>
+          <div class="side">
+            <div id="sectionCard" class="field-card">
+              <h2 id="sectionTitle">Velg et felt</h2>
+              <div id="sectionDetail" aria-live="polite">
+                Trykk i kartet for å se ledige plasser og inngang.
+              </div>
+              <div id="sectionAlert" class="field-alert" hidden></div>
+            </div>
+            <ul id="standSummary" class="stands" aria-label="Ledige per tribune"></ul>
+            <ul class="facts" aria-label="Utvikling">
+              <li id="dailyPulse" hidden></li>
+              <li id="weekPulse" hidden></li>
+              <li id="pressureIndex" hidden></li>
+            </ul>
+            <div class="actions">
+              <button id="alertRelease" class="quiet" type="button" aria-pressed="false" hidden>
+                Varsle meg når det blir flere ledige
+              </button>
+              <button id="shareMatch" class="quiet" type="button" disabled>
+                Del
+              </button>
+              <button id="refresh" class="quiet" type="button">
+                <span id="refreshLabel">Oppdater</span>
+              </button>
+            </div>
+            <p id="alertStatus" class="meta" role="status"></p>
           </div>
-          <div id="compareChart" class="chart-wrap"></div>
-          <div id="compareLegend" class="compare-legend"></div>
-          <p id="compareNow" class="compare-now" aria-live="polite"></p>
-          <div id="fastSections" class="fast-sections" hidden>
-            <h4>Felt som gikk først sist</h4>
-            <ol id="fastSectionList"></ol>
-            <p id="fastSectionsNote" class="fast-note"></p>
-          </div>
-        </section>
-        <section
-          class="card compare-panel"
-          id="advicePanel"
-          aria-labelledby="adviceTitle"
-          hidden
-        >
-          <div id="adviceTitle" class="caption">Kjøpsråd</div>
-          <div id="togetherBlock" class="advice-block" hidden>
-            <h4>Skal dere være flere?</h4>
+        </div>
+        <div class="panels">
+          <section id="comparePanel" class="wide" aria-labelledby="compareTitle" hidden>
+            <h2 id="compareTitle">Mot tidligere kamper</h2>
+            <p id="compareNow" class="lead-text"></p>
+            <div id="compareChart" class="chart"></div>
+            <ul id="compareLegend" class="legend"></ul>
+          </section>
+          <section
+            class="forecast-panel"
+            aria-labelledby="projection-title"
+            hidden
+          >
+            <h2 id="projection-title">Blir det fullt?</h2>
+            <div id="fullVerdict" hidden>
+              <p id="fullVerdictAnswer" class="answer"></p>
+              <p id="fullVerdictReason"></p>
+            </div>
+            <p id="projection-label" class="meta"></p>
+            <p id="projection-value" class="answer"></p>
+            <p id="projection-range" class="meta"></p>
+            <p id="paceForecast" class="meta" hidden></p>
+          </section>
+          <section id="fastSections" hidden>
+            <h2>Felt som gikk først sist</h2>
+            <ol id="fastSectionList" class="rows"></ol>
+            <p id="fastSectionsNote" class="meta"></p>
+          </section>
+          <section id="togetherBlock" hidden>
+            <h2>Skal dere være flere?</h2>
             <div
               id="togetherSize"
-              class="chart-window"
+              class="seg"
               data-size="4"
               role="group"
-              aria-label="Hvor mange skal sitte sammen"
+              aria-label="Hvor mange skal dere være"
             >
               <button type="button" data-size="2" aria-pressed="false">2</button
-              ><button type="button" data-size="3" aria-pressed="false">
-                3</button
+              ><button type="button" data-size="3" aria-pressed="false">3</button
               ><button type="button" data-size="4" aria-pressed="true">4</button
-              ><button type="button" data-size="6" aria-pressed="false">
-                6</button
-              ><button type="button" data-size="8" aria-pressed="false">
-                8</button
+              ><button type="button" data-size="6" aria-pressed="false">6</button
+              ><button type="button" data-size="8" aria-pressed="false">8</button
               ><button type="button" data-size="12" aria-pressed="false">
                 12
               </button>
             </div>
-            <ol id="togetherList" class="advice-list"></ol>
-            <p class="fast-note">
-              Felt med flest ledige plasser. Plasser ved siden av hverandre må
-              bekreftes hos RBK.
+            <ol id="togetherList" class="rows"></ol>
+            <p class="meta">
+              Feltene med flest ledige plasser. Om plassene er ved siden av
+              hverandre, ser du hos RBK.
             </p>
+          </section>
+          <section id="timingBlock" hidden>
+            <h2>Når bør du kjøpe?</h2>
+            <p id="timingAdvice" class="lead-text"></p>
+            <ol id="timingList" class="rows"></ol>
+          </section>
+          <section id="matchdayBlock" class="wide" hidden>
+            <h2>Slik gikk kampdagen</h2>
+            <dl id="matchdayTiles" class="tiles"></dl>
+          </section>
+          <details class="wide field-browser">
+            <summary>Alle feltene i en liste</summary>
+            <div id="sectionGrid" class="field-grid"></div>
+          </details>
+        </div>
+      </div>
+
+      <div id="matchLists" class="lists">
+        <h1 id="listTitle" hidden>Kamper</h1>
+        <div class="panels">
+          <div class="stack">
+            <section aria-labelledby="picker-title">
+              <h2 id="picker-title">Kommende hjemmekamper</h2>
+              <div id="matchCards" class="rows"><p class="meta">Henter kampene …</p></div>
+            </section>
+            <section id="seasonPassSection" aria-labelledby="seasonPassTitle" hidden>
+              <h2 id="seasonPassTitle">Sesongkort</h2>
+              <div id="seasonPassCards" class="rows"></div>
+            </section>
           </div>
-          <div id="timingBlock" class="advice-block" hidden>
-            <h4>Når bør du kjøpe?</h4>
-            <p id="timingAdvice" class="compare-now"></p>
-            <ol id="timingList" class="advice-list"></ol>
-          </div>
-          <div id="matchdayBlock" class="advice-block" hidden>
-            <h4>Slik gikk kampdagen</h4>
-            <div id="matchdayTiles" class="matchday-tiles"></div>
-          </div>
+          <section id="playedSection" aria-labelledby="playedTitle" hidden>
+            <h2 id="playedTitle">Spilte kamper</h2>
+            <div id="playedCards" class="rows"></div>
+          </section>
+        </div>
+      </div>
+
+      <div id="history" class="lists" hidden>
+        <h1>Historikk</h1>
+        <section id="seasonBoard" aria-labelledby="seasonTitle" hidden>
+          <h2 id="seasonTitle">Rekorder</h2>
+          <dl id="seasonTiles" class="tiles"></dl>
+          <p id="seasonNote" class="meta"></p>
         </section>
-      </section>
-      <section
-        class="season-board"
-        id="seasonBoard"
-        aria-labelledby="seasonTitle"
-        hidden
-      >
-        <div class="section-heading">
-          <h2 id="seasonTitle" class="section-title">Sesongen så langt</h2>
-        </div>
-        <div id="seasonTiles" class="season-tiles"></div>
-      </section>
-      <footer class="fan-footer">
-        <strong>MINISTAUT</strong> · En uavhengig supporteroversikt. Ledige
-        plasser er ikke bekreftet salg.
-        <span class="premium-bottom"
-          >Stadionfoto: Einar Fredriksen,
-          <a
-            href="https://commons.wikimedia.org/wiki/File:Lerkendal_stadion_at_night.jpg"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Wikimedia Commons</a
-          >,
-          <a
-            href="https://creativecommons.org/licenses/by-sa/2.0/"
-            target="_blank"
-            rel="noopener noreferrer"
-            >CC BY-SA 2.0</a
-          >. Bearbeidet til sort-hvitt.</span
-        >
-      </footer>
-      <dialog
-        id="shareDialog"
-        class="share-dialog"
-        aria-labelledby="shareTitle"
-      >
-        <h3 id="shareTitle">Del kampen</h3>
-        <img
-          id="sharePreview"
-          alt="Delingsbilde med billettstatus for kampen"
-          width="540"
-          height="540"
-        />
-        <textarea
-          id="shareText"
-          rows="6"
-          aria-label="Tekst til innlegg"
-        ></textarea>
-        <div class="share-actions">
-          <button class="pill" id="shareNative" type="button">Del …</button
-          ><button class="pill" id="shareCopy" type="button">
-            Kopier tekst</button
-          ><button class="pill" id="shareDownload" type="button">
-            Last ned bilde</button
-          ><button class="pill" id="shareClose" type="button">Lukk</button>
-        </div>
-        <p id="shareStatus" class="alert-status" role="status"></p>
-      </dialog>
+        <section id="historyCompare" aria-labelledby="historyCompareTitle">
+          <h2 id="historyCompareTitle">Sammenlign kamper</h2>
+          <p class="lead-text">
+            Kampene er lagt oppå hverandre etter hvor lenge det var til avspark.
+            Velg to til fire.
+          </p>
+          <div id="historyChoices" class="chips" role="group" aria-label="Velg kamper"></div>
+          <div id="historyChart" class="chart"></div>
+          <ul id="historyLegend" class="legend"></ul>
+          <div class="scroll" role="region" aria-label="Tabell over ledige plasser" tabindex="0">
+            <table id="historyTable" class="table">
+              <caption>
+                Ledige plasser på samme tidspunkt
+              </caption>
+              <thead></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <p id="historyNote" class="meta"></p>
+        </section>
+      </div>
     </main>
+    <footer class="foot">
+      <p>
+        Tallene viser ledige sitteplasser i billettkartet, ikke solgte
+        billetter. Ståplasser er ikke med.
+      </p>
+      <p>Laget av supportere. Ikke en offisiell RBK-side.</p>
+    </footer>
+    <dialog id="shareDialog" class="share-dialog" aria-labelledby="shareTitle">
+      <h2 id="shareTitle">Del</h2>
+      <img
+        id="sharePreview"
+        alt="Bildet som blir delt"
+        width="540"
+        height="540"
+      />
+      <label for="shareText">Tekst til innlegget</label>
+      <textarea id="shareText" rows="6"></textarea>
+      <div class="actions">
+        <button class="quiet" id="shareNative" type="button">Del …</button
+        ><button class="quiet" id="shareCopy" type="button">Kopier tekst</button
+        ><button class="quiet" id="shareDownload" type="button">
+          Last ned bilde</button
+        ><button class="quiet" id="shareClose" type="button">Lukk</button>
+      </div>
+      <p id="shareStatus" class="meta" role="status"></p>
+    </dialog>
     <script type="module" src="./assets/app.mjs"></script>
   </body>
 </html>

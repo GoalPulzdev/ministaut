@@ -37,7 +37,7 @@ assert.equal(
 const base = [100, 100, 100, 200, 50, -20].map((sold) => ({ sold }));
 const p = f.pressureIndex([scan(0, 1000), scan(24, 800)], base);
 assert.equal(p.value, 200);
-assert.equal(p.label, "Rekordtrøkk");
+assert.equal(p.label, "Rekordhøyt");
 assert.equal(
   f.pressureIndex([scan(0, 1000), scan(24, 800)], base.slice(0, 3)),
   null,
@@ -129,7 +129,7 @@ assert.ok(day.busiest.perHour > 250);
 for (const id of [
   "fullVerdict",
   "pressureIndex",
-  "advicePanel",
+  "togetherBlock",
   "togetherSize",
   "timingBlock",
   "matchdayBlock",
