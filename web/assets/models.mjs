@@ -1,4 +1,6 @@
 // Pure ticket calculations. No DOM, network, storage, or scanner writes.
+import { isSeasonPass, onSale, referenceScans } from "./events.mjs";
+
 const HOUR = 3_600_000;
 
 const fmt = (value) =>
@@ -24,8 +26,10 @@ const signed = (n) =>
   n === null || n === undefined ? "—" : (n > 0 ? "+" : "") + fmt(n);
 const ageInMinutes = (time) =>
   Math.max(0, Math.floor((Date.now() - new Date(time).getTime()) / 60000));
-const overdue = (time) => !time || ageInMinutes(time) > 95;
-const ageLabel = (time) => {
+// Late when a scan and a half is missing (plus 5 minutes for the scan itself).
+const overdue = (time, interval = 60) =>
+  !time || ageInMinutes(time) > interval * 1.5 + 5;
+const ageLabel = (time, interval = 60) => {
   if (!time) return "Venter på første telling";
   const minutes = ageInMinutes(time);
   const elapsed =
@@ -42,7 +46,7 @@ const ageLabel = (time) => {
           : minutes < 1440
             ? "for " + Math.floor(minutes / 60) + " timer siden"
             : "den " + date(time);
-  return overdue(time)
+  return overdue(time, interval)
     ? "Ny telling avventes · målt " + elapsed
     : "Sist målt " + elapsed;
 };
@@ -404,6 +408,7 @@ const sectionHeat = (n) =>
 function stadiumColor(row, locked) {
   if (locked) return "locked";
   if (!row) return "missing";
+  if (!onSale(row)) return "off";
   if (row.free === 0) return "none";
   const pct = row.free / row.capacity;
   return pct >= 0.5
@@ -503,28 +508,6 @@ function historyForecast(now, refs) {
     high: Math.max(...all),
     basis,
   };
-}
-// Known 2026 events that distort a comparison. Temporary: replaced by stored event
-// data when the data contract is in place. See docs/2027/01-dataaudit.md.
-const REFERENCE_RULES = {
-  // HamKam: many seats were held back for free tickets.
-  "6aba3ddccf4ae97aa75a048c": { usable: false },
-  // KFUM: section TB (287 seats) was closed between two scans. That was not sales.
-  "6a9a7ec21559958721719e28": {
-    closedAt: Date.parse("2026-11-30T10:30:00Z"),
-    closedSeats: 287,
-  },
-};
-// The scans of an earlier match that may be used to estimate a new one.
-function referenceScans(match, scans) {
-  const rule = REFERENCE_RULES[match?.event_key];
-  if (!rule) return scans;
-  if (rule.usable === false) return [];
-  return scans.map((s) =>
-    Date.parse(s.observed_at) < rule.closedAt
-      ? { ...s, available_seated: s.available_seated - rule.closedSeats }
-      : s,
-  );
 }
 // A match is similar when it had 60–167 % of the current seats at the same point.
 const SIMILAR_SHARE = 0.6;
@@ -643,6 +626,47 @@ function dayDrops(scans) {
         at: s[i].at,
       });
   }
+  return out;
+}
+// Records and normal days come from ordinary matches only, never from season passes,
+// matches with reserved stands, or sections that were closed.
+function seasonRecords(entries) {
+  const refs = entries
+    .map((r) => ({ ...r, scans: referenceScans(r.match, r.scans) }))
+    .filter((r) => r.scans.length);
+  const drops = refs.flatMap((r) =>
+    dayDrops(r.scans).map((d) => ({ ...d, title: r.title })),
+  );
+  const best = (list, key) =>
+    list.reduce((a, x) => (!a || x[key] > a[key] ? x : a), null);
+  return {
+    drops,
+    bestDay: best(drops, "sold"),
+    moved: best(
+      refs.map((r) => {
+        const s = r.scans
+          .slice()
+          .sort(
+            (a, b) => Date.parse(a.observed_at) - Date.parse(b.observed_at),
+          );
+        return {
+          title: r.title,
+          n: s[0].available_seated - s.at(-1).available_seated,
+        };
+      }),
+      "n",
+    ),
+  };
+}
+// Index ranges [from, to) without a hole longer than three planned intervals.
+function runs(times, interval = 60) {
+  const out = [];
+  let from = 0;
+  for (let i = 1; i <= times.length; i++)
+    if (i === times.length || times[i] - times[i - 1] > interval * 3 * 60000) {
+      out.push([from, i]);
+      from = i;
+    }
   return out;
 }
 // 100 = a normal day of sales at this venue; above = hotter than usual.
@@ -798,6 +822,7 @@ export {
   venueFor,
   PLAYED_AFTER_MS,
   isPlayed,
+  isSeasonPass,
   teamFromURL,
   PROJECTION_HORIZON_DAYS,
   median,
@@ -823,6 +848,8 @@ export {
   trialForecast,
   rankFastSections,
   dayDrops,
+  seasonRecords,
+  runs,
   pressureIndex,
   fullVerdict,
   seatsTogether,

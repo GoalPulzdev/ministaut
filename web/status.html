@@ -41,7 +41,8 @@ a{color:var(--gold)}
   <div id="matches">Henter …</div>
   <footer id="stamp"></footer>
 </main>
-<script>
+<script type="module">
+import {expectedInterval} from './assets/events.mjs';
 const DB='https://khetbokxbcujwcurvviu.supabase.co',KEY='sb_publishable_0JuYQgbiXWfx103zy7j85Q_muDiicIL';
 const H=3600000,EXPECTED={lerkendal:60,koteng_arena:6};
 const $=id=>document.getElementById(id);
@@ -55,8 +56,11 @@ async function load(path){
 }
 const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length?(s.length%2?s[m]:(s[m-1]+s[m])/2):null;};
 const locks=s=>JSON.stringify([...(s.locked_fields||[])].sort());
-// Expected interval from the scanner plan: hourly, 15 min in the last 90 min before kickoff.
-function expectedGap(kickoff,t){return kickoff-t<=90*60000?15*60000:60*60000;}
+// Expected interval: hourly for matches (15 min in the last 90 min), every 12 h for season passes.
+function expectedGap(match,t){
+  const k=Date.parse(match.kickoff_at||'');
+  return k-t<=90*60000?15*60000:expectedInterval(match)*60000;
+}
 function check(match,scans,sections,now){
   const k=Date.parse(match.kickoff_at||''),issues=[],notes=[];
   const s=scans.slice().sort((a,b)=>Date.parse(a.observed_at)-Date.parse(b.observed_at));
@@ -68,13 +72,13 @@ function check(match,scans,sections,now){
   const gaps=[];
   for(let i=1;i<s.length;i++)gaps.push(Date.parse(s[i].observed_at)-Date.parse(s[i-1].observed_at));
   if(!played){
-    const limit=expectedGap(k,now)*2+10*60000;
-    if(age>limit)issues.push('Siste måling er '+ago(age)+' gammel (forventet hvert '+Math.round(expectedGap(k,now)/60000)+'. min)');
+    const limit=expectedGap(match,now)*2+10*60000;
+    if(age>limit)issues.push('Siste måling er '+ago(age)+' gammel (ventet innen '+ago(expectedGap(match,now))+')');
   }
-  // Gaps over 3 h in the last two days, while the match is being followed.
+  // Gaps over three planned intervals in the last two days, while the match is being followed.
   for(let i=1;i<s.length;i++){
     const t=Date.parse(s[i].observed_at),g=t-Date.parse(s[i-1].observed_at);
-    if(now-t<=48*H&&g>3*H&&t<=k)notes.push('Hull på '+ago(g)+' før '+when(s[i].observed_at));
+    if(now-t<=48*H&&g>expectedInterval(match)*3*60000&&!(t>k))notes.push('Hull på '+ago(g)+' før '+when(s[i].observed_at));
   }
   // Implausible jumps between comparable scans.
   let releases=0;

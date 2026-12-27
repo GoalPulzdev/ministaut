@@ -24,6 +24,8 @@ for (const asset of [
   "models.mjs",
   "stadium-layout.mjs",
   "charts.mjs",
+  "events.mjs",
+  "paging.mjs",
   "match-card.mjs",
 ]) {
   assert.ok(
