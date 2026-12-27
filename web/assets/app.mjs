@@ -10,7 +10,6 @@ import {
   isPlayed,
   teamFromURL,
   median,
-  displayedForecast,
   paceToZero12h,
   dailyPulse,
   weeklyPulse,
@@ -25,7 +24,8 @@ import {
   hoursText,
   curve,
   valueAt,
-  historyForecast,
+  referenceScans,
+  trialForecast,
   rankFastSections,
   dayDrops,
   pressureIndex,
@@ -116,6 +116,8 @@ function load(path) {
 let chartSignature = "";
 let chartRangeHours = 168,
   latestChartInput = [];
+const noTrial = (reason) => ({ status: "unavailable", reason });
+let trial = noTrial("Regner ut");
 function wrapWidth() {
   return Math.round($("chart").clientWidth);
 }
@@ -135,7 +137,7 @@ function graph(points) {
     );
   const wrap = $("chart"),
     count = $("chartCount");
-  const prediction = displayedForecast(latestChartInput, selectedKickoff);
+  const prediction = trial;
   const hasProjection = prediction.status === "projected" && points.length > 1;
   $("chartLegend").hidden = !hasProjection;
   $("chartForecastLabel").textContent = prediction.stale
@@ -448,44 +450,34 @@ function renderPaceForecast(records) {
     fmt(Math.round(result.perHour * 24)) +
     " færre ledige per døgn";
 }
-function renderForecast(records) {
-  const result = displayedForecast(records, selectedKickoff);
+// One estimate, shown as a trial: the range from similar earlier matches.
+function renderForecast() {
   const panel = document.querySelector(".forecast-panel");
-  panel.dataset.status = result.stale ? "stale" : result.status;
-  const label = $("projection-label");
-  if (result.status !== "projected") {
-    label.textContent = "";
-    $("projection-value").textContent = "For tidlig å si";
-    // Data-quantity reasons are for us; supporters get a plain promise instead.
-    $("projection-range").textContent = /^(Kampen|Mer enn 60)/.test(
-      result.reason || "",
-    )
-      ? result.reason
-      : "Kommer når vi har fulgt salget litt lenger.";
+  const projected = trial.status === "projected";
+  panel.dataset.status = trial.stale ? "stale" : trial.status;
+  if (!projected) {
+    $("projection-label").textContent = "";
     $("projection-subtitle").textContent = "";
+    $("projection-value").textContent = "For tidlig å si";
+    $("projection-range").textContent = trial.reason + ".";
     return;
   }
-  if (result.stale) {
-    const measuredAt = date(result.measuredAt);
-    label.textContent = "SISTE PROGNOSE · IKKE OPPDATERT";
-    $("projection-subtitle").textContent = "Fra telling " + measuredAt + ".";
-    $("projection-value").textContent = fmt(result.center) + " ledige";
-    $("projection-range").textContent =
-      "Trolig " + fmt(result.low) + "–" + fmt(result.high) + " ledige";
-    return;
-  }
-  label.textContent = "";
-  $("projection-subtitle").textContent = result.early
-    ? "Tidlig anslag. Mye kan endre seg."
-    : result.low === 0
-      ? "Det kan bli svært få plasser igjen."
-      : "";
+  $("projection-label").textContent = trial.stale
+    ? "PRØVEPROGNOSE · IKKE OPPDATERT"
+    : "PRØVEPROGNOSE";
+  $("projection-subtitle").textContent = "";
   $("projection-value").textContent =
-    result.early && result.materiallyUncertain
-      ? "Tidlig anslag"
-      : fmt(result.center) + " ledige";
+    fmt(trial.low) + "–" + fmt(trial.high) + " ledige";
   $("projection-range").textContent =
-    "Trolig " + fmt(result.low) + "–" + fmt(result.high) + " ledige";
+    "Midt i spennet: " +
+    fmt(trial.center) +
+    ". Bygger på " +
+    (trial.basis.length === 1 ? "kampen" : "kampene") +
+    " mot " +
+    trial.basis.map((b) => b.title).join(" og ") +
+    "." +
+    (trial.stale ? " Fra telling " + date(trial.measuredAt) + "." : "") +
+    " Vi prøver ut prognosen, og den kan bomme.";
 }
 
 // Use an actual prior observed scan near 24 hours ago, never treat a
@@ -548,7 +540,7 @@ function render(scans) {
           ? "avtar"
           : "stabilt");
   }
-  renderForecast(records);
+  renderForecast();
   renderPaceForecast(records);
   lastRecords = records;
   renderVerdict();
@@ -1778,21 +1770,6 @@ function drawCompare(mine, refs, title, span) {
     legend.append(item);
   }
 }
-function renderHistoryForecast(result, played) {
-  const el = $("historyForecast");
-  el.hidden = !result || played;
-  if (el.hidden) return;
-  $("historyForecastValue").textContent =
-    result.low === result.high
-      ? "ca. " + fmt(result.center) + " ledige"
-      : fmt(result.low) + "–" + fmt(result.high) + " ledige";
-  $("historyForecastNote").textContent =
-    "Basert på " +
-    result.basis
-      .map((b) => b.title + " (" + fmt(b.at) + " → " + fmt(b.final) + ")")
-      .join(", ") +
-    ". Spennet viser to måter å regne på: samme andel solgt, og samme antall solgt.";
-}
 function renderFastSections(ranked, refsUsed) {
   const box = $("fastSections"),
     list = $("fastSectionList");
@@ -1842,7 +1819,7 @@ async function renderComparison(match, scans, version, id) {
   const mine = curve(scans, match.kickoff_at);
   if (!others.length || mine.length < 2) {
     panel.hidden = true;
-    $("historyForecast").hidden = true;
+    updateTrial(noTrial("Ingen tidligere kamp å sammenligne med ennå"));
     return;
   }
   let refs;
@@ -1864,7 +1841,7 @@ async function renderComparison(match, scans, version, id) {
     .filter((r) => r.points.length > 1);
   if (!refs.length) {
     panel.hidden = true;
-    $("historyForecast").hidden = true;
+    updateTrial(noTrial("Ingen tidligere kamp å sammenligne med ennå"));
     return;
   }
   panel.hidden = false;
@@ -1925,9 +1902,18 @@ async function renderComparison(match, scans, version, id) {
         : "";
     }
   }
-  lastHistory = played ? null : historyForecast(now, playedRefs);
-  renderHistoryForecast(lastHistory, played);
-  renderVerdict();
+  updateTrial(
+    trialForecast(
+      scans,
+      match.kickoff_at,
+      playedRefs
+        .map((r) => ({
+          title: r.title,
+          points: curve(referenceScans(r.match, r.scans), r.match.kickoff_at),
+        }))
+        .filter((r) => r.points.length > 1),
+    ),
+  );
   if (!playedRefs.length) {
     $("fastSections").hidden = true;
     return;
@@ -2137,8 +2123,13 @@ $("alertRelease").addEventListener("click", () => void toggleAlert("release"));
 // --- Supporters and media: will it sell out, pressure, seats together, when to buy, season, share ---
 // Everything here is derived from the same public scans; no extra data points.
 const MAPPED_SEATS = { lerkendal: 19015, koteng_arena: 601 };
-let lastHistory = null,
-  lastRecords = [];
+let lastRecords = [];
+function updateTrial(next) {
+  trial = next;
+  renderForecast();
+  renderVerdict();
+  graph(latestChartInput);
+}
 // Sales over ~24 h, scaled to exactly 24 h, for every scan that has a partner 18–30 h earlier.
 function standOf(code) {
   if (selectedVenue === "koteng_arena") return "Koteng Arena";
@@ -2154,8 +2145,8 @@ function renderVerdict() {
       ? fullVerdict({
           available: last.available_seated,
           mapped: MAPPED_SEATS[venueFor(match)],
-          forecast: displayedForecast(lastRecords, selectedKickoff),
-          hist: lastHistory,
+          forecast: trial,
+          hist: null,
           pace: paceToZero12h(lastRecords, selectedKickoff),
           played: isPlayed(match),
         })
@@ -2646,15 +2637,14 @@ async function selectMatch(id) {
     : "https://billett.rbk.no/";
   if (changed) {
     lastComparison = null;
+    trial = noTrial("Regner ut");
     $("error").textContent = "";
     render([]);
     renderSectionRecords([]);
     renderSections(null, null);
     $("comparePanel").hidden = true;
-    $("historyForecast").hidden = true;
     $("sectionAlert").hidden = true;
     alertStatus("");
-    lastHistory = null;
     lastRecords = [];
     currentPressure = null;
     $("advicePanel").hidden = true;
