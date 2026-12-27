@@ -46,6 +46,11 @@ export function axis(values, seats) {
   const pad = Math.max(3, (max - min) * 0.18);
   return { lo: Math.max(0, min - pad), hi: Math.min(seats, max + pad) };
 }
+/** Which end of the baseline has room for its value: the line must not run through it. */
+export const floorSide = (points, base, width) =>
+  points.some(([px, py]) => px < Math.min(80, width / 4) && py > base - 24)
+    ? "end"
+    : "start";
 const oslo = (value, options) =>
   new Intl.DateTimeFormat("nb-NO", {
     timeZone: "Europe/Oslo",
@@ -139,6 +144,14 @@ export function drawTimeline(
     svg +=
       `<path d="M${from}L${px} ${y(forecast.high).toFixed(1)}V${y(forecast.low).toFixed(1)}Z" fill="#fff" fill-opacity=".16"/>` +
       `<path d="M${px} ${y(forecast.high).toFixed(1)}V${y(forecast.low).toFixed(1)}" stroke="#fff" stroke-width="4"/>`;
+  }
+  if (lo > 0) {
+    const anchor = floorSide(
+      times.map((t, i) => [x(t), y(values[i])]),
+      base,
+      W,
+    );
+    svg += `<text x="${anchor === "start" ? side : W - side}" y="${base - 6}" text-anchor="${anchor}" fill="#cfcfcf" font-size="14">${fmt(Math.round(lo))}</text>`;
   }
   svg +=
     `<path d="${line}" fill="none" stroke="#dfc38d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` +

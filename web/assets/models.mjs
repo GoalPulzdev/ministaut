@@ -53,8 +53,8 @@ const ageLabel = (time, interval = 60) => {
             ? "for " + Math.floor(minutes / 60) + " timer siden"
             : date(time);
   return overdue(time, interval)
-    ? "Venter på ny måling. Sist målt " + elapsed
-    : "Sist målt " + elapsed;
+    ? "Venter på nye tall. Sist oppdatert " + elapsed
+    : "Sist oppdatert " + elapsed;
 };
 
 const WOMEN_KEYS = new Set(["6aaceecebfe408c38e1712dd"]);

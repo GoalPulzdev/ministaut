@@ -92,3 +92,7 @@ assert.equal(t.leadTime(27), "27 timer");
 assert.equal(t.leadTime(35.2 * 24), "35 dager");
 assert.equal(t.leadTime(1), "1 time");
 console.log("PASS: routes, timeline, film selection and field states");
+
+// Tallet bunnen av grafen starter på, står der linjen ikke er i veien.
+assert.equal(t.floorSide([[14, 60], [600, 120]], 138, 640), "start");
+assert.equal(t.floorSide([[14, 125], [600, 50]], 138, 640), "end");
