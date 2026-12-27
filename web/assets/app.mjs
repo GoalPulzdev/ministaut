@@ -195,8 +195,8 @@ function renderForecast() {
       " mot " +
       listed(trial.basis.map((b) => b.title)) +
       "." +
-      (trial.stale ? " Fra måling " + date(trial.measuredAt) + "." : "") +
-      " Vi prøver den ut, og den kan bomme."
+      (trial.stale ? " Tall fra " + date(trial.measuredAt) + "." : "") +
+      " Prognosen er på prøve og kan bomme."
     : trial.reason + ".";
   const verdict =
     last && !outdated(match, last)
@@ -239,8 +239,8 @@ function renderMap() {
     scan = viewed();
   if (!match || !scan || !shownRows.length) {
     target.textContent = records.length
-      ? "Kartet er ikke tilgjengelig for denne målingen."
-      : "Kartet kommer når vi har en måling.";
+      ? "Ingen kart fra dette tidspunktet."
+      : "Kartet kommer med de første tallene.";
     return;
   }
   const focused = document.activeElement?.closest?.(".field")?.dataset.code;
@@ -502,13 +502,6 @@ function renderTimeline() {
     onPick: (i) => showScan(timelineRecords[i], { wait: 140 }),
   });
   if (focused) target.querySelector("input").focus({ preventScroll: true });
-  $("axisNote").textContent =
-    (timeline.lo > 0
-      ? "Dra i linjen. Den starter på " +
-        fmt(Math.round(timeline.lo)) +
-        ", så fallet ser større ut enn det er."
-      : "Dra i linjen.") +
-    (parts.length > 1 ? " Der den er brutt, mangler det målinger." : "");
   for (const b of document.querySelectorAll("[data-chart-hours]"))
     b.setAttribute(
       "aria-pressed",
@@ -687,7 +680,7 @@ async function renderComparison(asked) {
         ". Nå er det " +
         fmt(now.v) +
         "."
-      : "Vi har ingen måling fra de tidligere kampene så lenge før avspark.";
+      : "Ingen tall fra tidligere kamper så lenge før avspark.";
   const usable = refs.filter((r) => referenceScans(r.match, r.scans).length);
   $("fastSections").hidden = true;
   $("timingBlock").hidden = true;
@@ -1133,7 +1126,7 @@ async function renderHistory() {
   );
   const left = history.filter((r) => !referenceScans(r.match, r.scans).length);
   $("seasonNote").textContent = left.length
-    ? "Fallene regner ikke med kampen mot " +
+    ? "Uten kampen mot " +
       listed(left.map((r) => r.title)) +
       ", der mange plasser var holdt av til gratisbilletter."
     : "";
@@ -1198,7 +1191,7 @@ function drawHistory() {
     }),
   );
   $("historyNote").textContent = [
-    "En strek betyr at vi ikke har måling fra det tidspunktet.",
+    "Strek: ingen tall fra det tidspunktet.",
     ...picked.map((r) => matchNote(r.match)).filter(Boolean),
   ].join(" ");
 }
