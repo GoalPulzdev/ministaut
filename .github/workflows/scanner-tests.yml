@@ -1,0 +1,27 @@
+name: Scanner tests
+on:
+  pull_request:
+    paths: ["scanner/**", "scanner-control/**", "baselines/**", ".github/workflows/scanner-tests.yml"]
+  push:
+    branches: [main]
+    paths: ["scanner/**", "scanner-control/**", "baselines/**", ".github/workflows/scanner-tests.yml"]
+permissions:
+  contents: read
+jobs:
+  # Bare lokale tester med lagrede eksempler. Ingen kall til RBK eller Supabase.
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [scanner, scanner-control, baselines/koteng/v2.4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scanner/requirements.txt -r baselines/koteng/v2.4/requirements_v24.txt
+      # Testene starter nettleseren fra denne faste stien.
+      - run: sudo ln -sf "$(command -v google-chrome)" /usr/bin/chromium
+      - run: xvfb-run -a python -m unittest discover -s tests
+        working-directory: ${{ matrix.folder }}
